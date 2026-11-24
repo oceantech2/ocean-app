@@ -587,6 +587,122 @@ export async function desconectarClaude(id: number): Promise<void> {
   await proposalHttp.delete(`/mcp/conexoes/${id}`);
 }
 
+// Equipe (feature 107)
+export type PrioridadeEquipe = 'alta' | 'media' | 'baixa' | null;
+export type StatusOperacional = 'aberta' | 'kickoff' | 'on_hold';
+export type FaturamentoStatus = 'pendente' | 'faturado' | 'nao_aplica';
+
+export interface VagaEquipeItem {
+  vaga_id: number;
+  titulo: string;
+  empresa: string;
+  status_publicacao: string;
+  status_operacional: StatusOperacional;
+  prioridade: PrioridadeEquipe;
+  previsao_fechamento: string | null;
+  valor_liquido: string | null;
+  faturamento_status: FaturamentoStatus;
+  consultor_usuario_id: number | null;
+  consultor_nome: string;
+  observacoes: string | null;
+  interna_ocean: boolean;
+}
+
+export interface PortfolioEquipe {
+  kpis: {
+    vagas_ativas: number;
+    valor_total_liquido: string;
+    previsao_fechamento_count: number;
+    previsao_mes: number;
+    previsao_ano: number;
+  };
+  por_prioridade: { prioridade: string; quantidade: number }[];
+  vagas: VagaEquipeItem[];
+  filtros: { empresas: string[]; consultores: { id: number; nome: string }[] };
+}
+
+export interface VagaEquipePatch {
+  prioridade?: string | null;
+  observacoes?: string | null;
+  previsao_fechamento?: string | null;
+  limpar_previsao?: boolean;
+  status_operacional?: StatusOperacional;
+  valor_liquido?: number | null;
+  limpar_valor?: boolean;
+  faturamento_status?: FaturamentoStatus;
+  consultor_usuario_id?: number | null;
+  interna_ocean?: boolean;
+}
+
+export async function obterPortfolioEquipe(params: Record<string, string | number | undefined> = {}): Promise<PortfolioEquipe> {
+  const query = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== ''));
+  const { data } = await proposalHttp.get<PortfolioEquipe>('/proposal/equipe/portfolio', { params: query });
+  return data;
+}
+
+export async function atualizarVagaEquipe(vagaId: number, payload: VagaEquipePatch): Promise<VagaEquipeItem> {
+  const { data } = await proposalHttp.patch<VagaEquipeItem>(`/proposal/equipe/vagas/${vagaId}`, payload);
+  return data;
+}
+
+export async function obterFaturamentoEquipe(params: { mes?: number; ano?: number } = {}) {
+  const { data } = await proposalHttp.get<{
+    totais: Record<string, string>;
+    valor_total: string;
+    vagas: VagaEquipeItem[];
+  }>('/proposal/equipe/faturamento', { params });
+  return data;
+}
+
+export interface SpecSendItem {
+  id: number;
+  vaga_id: number;
+  vaga_titulo: string;
+  empresa: string;
+  titulo: string;
+  situacao: string;
+  enviado_em: string;
+  notas: string | null;
+  criado_por_usuario: string;
+  criado_em: string | null;
+}
+
+export async function listarSpecSends(vagaId?: number): Promise<SpecSendItem[]> {
+  const { data } = await proposalHttp.get<{ items: SpecSendItem[] }>('/proposal/equipe/spec-sends', {
+    params: vagaId ? { vaga_id: vagaId } : undefined,
+  });
+  return data.items;
+}
+
+export async function criarSpecSend(payload: {
+  vaga_id: number;
+  titulo: string;
+  enviado_em: string;
+  empresa?: string;
+  situacao?: string;
+  notas?: string;
+}): Promise<SpecSendItem> {
+  const { data } = await proposalHttp.post<SpecSendItem>('/proposal/equipe/spec-sends', payload);
+  return data;
+}
+
+export async function excluirSpecSend(id: number): Promise<void> {
+  await proposalHttp.delete(`/proposal/equipe/spec-sends/${id}`);
+}
+
+export async function obterDesempenhoEquipe(params: { mes?: number; ano?: number } = {}) {
+  const { data } = await proposalHttp.get<{
+    mes: number;
+    ano: number;
+    vagas_ativas: number;
+    valor_total_liquido: string;
+    spec_sends_periodo: number;
+    vagas_encerradas_periodo: number;
+    por_consultor: { consultor: string; vagas_ativas: number; valor_liquido: string }[];
+  }>('/proposal/equipe/desempenho', { params });
+  return data;
+}
+
 export async function consultarPublica(codigo: string): Promise<PropostaPublicaData> {
   // Com sessão do Proposal na mesma origem, a abertura pela Ocean não conta como visualização do cliente
   const token = localStorage.getItem(TOKEN_KEY);

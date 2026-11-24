@@ -14,8 +14,15 @@ from app.api.routes import saldos, impostos, historico, fluxo_movimentos, patrim
 from app.api.routes import arquivos_nfs, contas_correntes
 from app.api.routes.auth import require_erp
 from app.api.routes import proposal_auth, proposal_perfil, proposal_propostas, public_propostas
-from app.api.routes import proposal_acessos, proposal_modelos, proposal_vagas, public_vagas, public_contato
-from app.api.routes import mcp_oauth, mcp_servidor
+from app.api.routes import (
+    proposal_acessos,
+    proposal_equipe,
+    proposal_modelos,
+    proposal_vagas,
+    public_contato,
+    public_vagas,
+)
+from app.api.routes import mcp_erp_oauth, mcp_erp_servidor, mcp_oauth, mcp_servidor
 from app.models import (
     CK_PROPOSTAS_CAMPOS_MODELO, CK_PROPOSTAS_DATA_VALIDADE, CK_PROPOSTAS_ESCOPO, CK_PROPOSTAS_IDIOMA,
     CK_PROPOSTAS_MOEDA,
@@ -831,6 +838,34 @@ def _migrar():
             conn.rollback()
             logging.getLogger("ocean.migracao").exception("Falha na migração do conector do Claude (feature 103)")
 
+    # MCP ERP (feature 106): segrega conexões painel vs erp
+    with engine.connect() as conn:
+        try:
+            conn.execute(text(
+                "ALTER TABLE mcp_conexoes ADD COLUMN IF NOT EXISTS recurso VARCHAR(20) NOT NULL DEFAULT 'painel'"
+            ))
+            conn.execute(text(
+                "DO $$ BEGIN "
+                "IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'ck_mcp_conexoes_recurso') THEN "
+                "ALTER TABLE mcp_conexoes ADD CONSTRAINT ck_mcp_conexoes_recurso "
+                "CHECK (recurso IN ('painel','erp')); "
+                "END IF; END $$"
+            ))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            logging.getLogger("ocean.migracao").exception("Falha na migração do MCP ERP (feature 106)")
+
+    # Equipe (feature 107): condução operacional + spec-sends
+    with engine.connect() as conn:
+        try:
+            conn.execute(text("ALTER TABLE vaga_equipe ENABLE ROW LEVEL SECURITY"))
+            conn.execute(text("ALTER TABLE equipe_spec_sends ENABLE ROW LEVEL SECURITY"))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            logging.getLogger("ocean.migracao").exception("Falha na migração do Equipe (feature 107)")
+
     # Pendentes passam para a versão vigente do modelo (formato novo); o hash precisa ser regravado,
     # senão o aceite é recusado. Assinadas e canceladas ficam na versão com que foram emitidas.
     from app.models import Proposta
@@ -918,6 +953,7 @@ app.include_router(proposal_perfil.router, prefix="/api/proposal/perfil", tags=[
 app.include_router(proposal_modelos.router, prefix="/api/proposal/modelos", tags=["Proposal · Modelos"])
 app.include_router(public_propostas.router, prefix="/api/public/propostas", tags=["Proposal · Público"])
 app.include_router(proposal_vagas.router, prefix="/api/proposal/vagas", tags=["Proposal · Vagas"])
+app.include_router(proposal_equipe.router, prefix="/api/proposal/equipe", tags=["Proposal · Equipe"])
 app.include_router(public_vagas.router, prefix="/api/public/vagas", tags=["Site · Vagas"])
 app.include_router(public_contato.router, prefix="/api/public/contato", tags=["Site · Contato"])
 
@@ -926,6 +962,10 @@ app.include_router(mcp_oauth.router_descoberta, tags=["Claude · OAuth"])
 app.include_router(mcp_oauth.router, prefix="/api/mcp/oauth", tags=["Claude · OAuth"])
 app.include_router(mcp_oauth.router_conexoes, prefix="/api/mcp/conexoes", tags=["Claude · Conexões"])
 app.include_router(mcp_servidor.router, prefix="/api/mcp", tags=["Claude · MCP"])
+app.include_router(mcp_erp_oauth.router_descoberta, tags=["Claude · OAuth ERP"])
+app.include_router(mcp_erp_oauth.router, prefix="/api/mcp-erp/oauth", tags=["Claude · OAuth ERP"])
+app.include_router(mcp_erp_oauth.router_conexoes, prefix="/api/mcp-erp/conexoes", tags=["Claude · Conexões ERP"])
+app.include_router(mcp_erp_servidor.router, prefix="/api/mcp-erp", tags=["Claude · MCP ERP"])
 
 # Wipe destrutivo: só monta rotas em DEBUG (dev local)
 if settings.DEBUG:

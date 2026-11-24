@@ -80,6 +80,18 @@ class Settings(BaseSettings):
     def mcp_redirect_uris_extra(self) -> List[str]:
         return parse_csv_list(self.MCP_REDIRECT_URIS, [])
 
+    # Frontend do ERP (consentimento do conector MCP financeiro — feature 106)
+    ERP_APP_URL: str = os.getenv("ERP_APP_URL", "http://localhost:5193")
+
+    def erp_app_url(self) -> str:
+        return self.ERP_APP_URL.rstrip("/")
+
+    def mcp_erp_resource_url(self) -> str:
+        return f"{self.mcp_base_url()}/api/mcp-erp"
+
+    def mcp_erp_issuer_url(self) -> str:
+        return self.mcp_erp_resource_url()
+
     # Web App (Apps Script) da planilha "Formulário de candidatura em vaga" (feature 102);
     # sem URL as candidaturas ficam gravadas como pendentes de envio
     SHEETS_WEBHOOK_URL: str = os.getenv("SHEETS_WEBHOOK_URL", "")

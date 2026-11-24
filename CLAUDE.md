@@ -76,7 +76,7 @@ frontend/src/
 - `dhService` — CRUD + `marcarEnviado(id, 'financeiro'|'ceo')`
 - `relatoriosService` — múltiplos endpoints
 
-## Conector do Claude (MCP) — feature 103
+## Conector do Claude (MCP) — feature 103 (Proposal)
 
 - Endpoint MCP: `POST /api/mcp` (Streamable HTTP sem sessão, respostas JSON; protocolo implementado à mão em `api/routes/mcp_servidor.py` porque o SDK `mcp` exige versões incompatíveis do stack)
 - OAuth 2.1 próprio em `api/routes/mcp_oauth.py` + `services/mcp_auth.py`: `/.well-known/*`, registro dinâmico, PKCE S256, refresh com rotação; consentimento na página `/conectar-claude` do painel (sessão do Proposal)
@@ -84,6 +84,15 @@ frontend/src/
 - Ferramentas em `services/mcp_ferramentas.py` chamam as funções das rotas `proposal_*` (mesmas regras); auditoria marcada "via Claude"
 - Variáveis: `MCP_PUBLIC_URL` (URL pública da API, padrão `http://localhost:8001`), `MCP_REDIRECT_URIS` (CSV extra)
 - Teste: `docker exec -w /app ocean_backend python scripts/smoke_mcp.py <login> [<outro_login_nao_admin>]` (cria proposta e vaga de teste)
+
+## Conector do Claude (MCP) — feature 106 (ERP financeiro)
+
+- Endpoint MCP: `POST /api/mcp-erp` (mesmo transporte JSON-RPC; `api/routes/mcp_erp_servidor.py`)
+- OAuth path-based: `/.well-known/.../api/mcp-erp`, endpoints em `/api/mcp-erp/oauth/*` (`mcp_erp_oauth.py` + `mcp_erp_auth.py`); consentimento em `/conectar-claude` do ERP
+- Token: JWT `app="mcp_erp"` + `aud` = `/api/mcp-erp`; conexões em `mcp_conexoes.recurso='erp'`; valida `acesso_erp`
+- Ferramentas em `services/mcp_erp_ferramentas.py` (NFs, contas, fornecedores, bônus, férias, DH, fluxo, relatórios); admin escreve; visualizador só lê
+- Variáveis: `MCP_PUBLIC_URL`, `ERP_APP_URL` (padrão `http://localhost:5193`), `MCP_REDIRECT_URIS`
+- UI: seção Claude em Segurança; teste: `docker exec -w /app ocean_backend python scripts/smoke_mcp_erp.py <admin> [<visualizador>]`
 
 ## Credenciais de desenvolvimento
 

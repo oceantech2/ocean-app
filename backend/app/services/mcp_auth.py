@@ -231,7 +231,7 @@ def ler_pedido(db: Session, pedido: Optional[str]) -> tuple[dict, McpCliente]:
 def autorizar(db: Session, pedido: dict, cliente: McpCliente, usuario_id: int) -> tuple[McpConexao, str]:
     """Cria a conexão e o código de uso único; devolve a conexão e a URL de retorno. Não faz commit."""
     agora = _agora()
-    conexao = McpConexao(usuario_id=usuario_id, cliente_id=cliente.id, criado_em=agora)
+    conexao = McpConexao(usuario_id=usuario_id, cliente_id=cliente.id, recurso="painel", criado_em=agora)
     db.add(conexao)
     db.flush()
     codigo = secrets.token_urlsafe(32)
@@ -276,6 +276,9 @@ def _conexao_valida(db: Session, conexao_id) -> Optional[tuple[McpConexao, Usuar
         return None
     conexao = db.get(McpConexao, conexao_id)
     if not conexao or conexao.revogada_em is not None:
+        return None
+    # Linhas antigas sem recurso contam como painel; conexões do ERP (106) não valem aqui
+    if (conexao.recurso or "painel") != "painel":
         return None
     usuario = db.get(UsuarioApp, conexao.usuario_id)
     if not _usuario_valido(usuario):
@@ -427,6 +430,7 @@ def conexoes_ativas(db: Session, usuario_id: int) -> list[McpConexao]:
         db.query(McpConexao)
         .filter(
             McpConexao.usuario_id == usuario_id,
+            McpConexao.recurso == "painel",
             McpConexao.ativada_em.isnot(None),
             McpConexao.revogada_em.is_(None),
             refresh_valido,

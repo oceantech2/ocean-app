@@ -58,19 +58,22 @@ export default function Login() {
   };
 
   const inputCls =
-    'w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ocean-600';
+    'w-full rounded-md border border-[#cccccc] bg-white px-4 py-2.5 text-sm text-[#374c68] shadow-sm focus:outline-none focus:ring-1 focus:ring-[#359cef]';
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-ocean-700 to-ocean-900 flex items-center justify-center px-4">
-      <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md">
-        <div className="text-center mb-8">
-          <img src="/logo.png" alt="Ocean" className="h-16 w-auto mx-auto mb-3" />
-          <h1 className="text-2xl font-semibold text-ocean-900">Consultant Panel</h1>
+    <div className="proposal-login flex min-h-screen items-center justify-center bg-[#374c68] px-4">
+      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-xl ring-1 ring-black/5">
+        <div className="mb-8 text-center">
+          <img src="/logo.png" alt="Ocean" className="mx-auto mb-4 h-14 w-auto" />
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#2976b1]">Ocean Talent</p>
+          <h1 className="proposal-display text-2xl font-semibold text-[#374c68]">
+            Consultant Panel
+          </h1>
         </div>
 
         <form onSubmit={entrar} className="space-y-4">
           <div>
-            <label className="block text-gray-700 font-medium mb-2">Usuário</label>
+            <label className="mb-2 block text-sm font-medium text-[#374c68]">Usuário</label>
             <input
               type="text"
               value={username}
@@ -83,7 +86,7 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="block text-gray-700 font-medium mb-2">Senha</label>
+            <label className="mb-2 block text-sm font-medium text-[#374c68]">Senha</label>
             <CampoSenha
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -96,25 +99,25 @@ export default function Login() {
 
           {precisa2fa && (
             <div>
-              <label className="block text-gray-700 font-medium mb-2">Código de verificação (2FA)</label>
+              <label className="mb-2 block text-sm font-medium text-[#374c68]">Código de verificação (2FA)</label>
               <input
                 type="text"
                 inputMode="numeric"
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className={`${inputCls} tracking-widest font-mono`}
+                className={`${inputCls} font-mono tracking-widest`}
                 placeholder="000000"
                 autoFocus
                 required
               />
-              <p className="text-sm text-gray-600 mt-1">Código de 6 dígitos do app autenticador</p>
+              <p className="mt-1 text-sm text-[#6f6f6f]">Código de 6 dígitos do app autenticador</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-ocean-700 text-white font-semibold py-2 rounded-lg hover:bg-ocean-800 disabled:bg-gray-400 transition"
+            className="w-full rounded-md bg-[#359cef] py-2.5 text-sm font-semibold text-white transition hover:bg-[#2976b1] disabled:bg-[#cccccc]"
           >
             {loading ? 'Entrando...' : precisa2fa ? 'Verificar e entrar' : 'Entrar'}
           </button>

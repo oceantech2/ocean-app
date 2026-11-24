@@ -705,6 +705,72 @@ class Candidatura(Base):
     vaga = relationship("Vaga")
 
 
+# ==================== EQUIPE (feature 107) ====================
+class VagaEquipe(Base):
+    """Condução operacional da vaga no módulo Equipe (1:1 com vagas)."""
+    __tablename__ = "vaga_equipe"
+    __table_args__ = (
+        CheckConstraint(
+            "prioridade IS NULL OR prioridade IN ('alta','media','baixa')",
+            name="ck_vaga_equipe_prioridade",
+        ),
+        CheckConstraint(
+            "status_operacional IN ('aberta','kickoff','on_hold')",
+            name="ck_vaga_equipe_status_operacional",
+        ),
+        CheckConstraint(
+            "faturamento_status IN ('pendente','faturado','nao_aplica')",
+            name="ck_vaga_equipe_faturamento_status",
+        ),
+        CheckConstraint(
+            "valor_liquido IS NULL OR valor_liquido >= 0",
+            name="ck_vaga_equipe_valor_liquido",
+        ),
+    )
+
+    vaga_id = Column(Integer, ForeignKey("vagas.id", ondelete="CASCADE"), primary_key=True)
+    prioridade = Column(String(10), nullable=True)
+    observacoes = Column(Text, nullable=True)
+    previsao_fechamento = Column(Date, nullable=True)
+    status_operacional = Column(String(20), nullable=False, default="aberta", server_default=text("'aberta'"))
+    valor_liquido = Column(Numeric(14, 2), nullable=True)
+    faturamento_status = Column(
+        String(20), nullable=False, default="pendente", server_default=text("'pendente'")
+    )
+    consultor_usuario_id = Column(
+        Integer, ForeignKey("usuarios_app.id", ondelete="SET NULL"), nullable=True
+    )
+    interna_ocean = Column(Boolean, nullable=False, default=False, server_default=text("false"))
+    atualizado_em = Column(DateTime, nullable=True)
+    atualizado_por_usuario = Column(String(255), nullable=True)
+
+    vaga = relationship("Vaga")
+
+
+class EquipeSpecSend(Base):
+    """Registro de envio de spec a cliente ligado a uma vaga."""
+    __tablename__ = "equipe_spec_sends"
+    __table_args__ = (
+        CheckConstraint(
+            "situacao IN ('enviado','aguardando','descartado')",
+            name="ck_equipe_spec_sends_situacao",
+        ),
+        Index("ix_equipe_spec_sends_vaga_enviado", "vaga_id", "enviado_em"),
+    )
+
+    id = Column(Integer, primary_key=True)
+    vaga_id = Column(Integer, ForeignKey("vagas.id", ondelete="CASCADE"), nullable=False)
+    empresa = Column(String(160), nullable=True)
+    titulo = Column(String(200), nullable=False)
+    situacao = Column(String(20), nullable=False, default="enviado", server_default=text("'enviado'"))
+    enviado_em = Column(Date, nullable=False)
+    notas = Column(Text, nullable=True)
+    criado_por_usuario = Column(String(255), nullable=False)
+    criado_em = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    vaga = relationship("Vaga")
+
+
 # ==================== CONECTOR DO CLAUDE (MCP) ====================
 class McpCliente(Base):
     """Aplicativo registrado pelo registro dinâmico do OAuth (ex.: Claude)."""
@@ -720,12 +786,14 @@ class McpCliente(Base):
 
 
 class McpConexao(Base):
-    """Autorização dada por um consultor a um aplicativo; revogada, corta o acesso na chamada seguinte."""
+    """Autorização dada por um usuário a um aplicativo; revogada, corta o acesso na chamada seguinte."""
     __tablename__ = "mcp_conexoes"
 
     id = Column(Integer, primary_key=True)
     usuario_id = Column(Integer, ForeignKey("usuarios_app.id", ondelete="CASCADE"), nullable=False, index=True)
     cliente_id = Column(Integer, ForeignKey("mcp_clientes.id", ondelete="CASCADE"), nullable=False)
+    # painel = MCP Proposal (103); erp = MCP financeiro (106)
+    recurso = Column(String(20), nullable=False, default="painel", server_default=text("'painel'"))
     criado_em = Column(DateTime, nullable=False, default=datetime.utcnow)
     # Primeira troca do código por token; antes disso a conexão não aparece no perfil
     ativada_em = Column(DateTime, nullable=True)
@@ -733,6 +801,10 @@ class McpConexao(Base):
     revogada_em = Column(DateTime, nullable=True)
 
     cliente = relationship("McpCliente")
+
+    __table_args__ = (
+        CheckConstraint("recurso IN ('painel','erp')", name="ck_mcp_conexoes_recurso"),
+    )
 
 
 class McpToken(Base):

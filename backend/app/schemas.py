@@ -620,6 +620,36 @@ class VagaIn(BaseModel):
     codigo_planilha: Optional[str] = None
 
 
+class VagaEquipePatch(BaseModel):
+    prioridade: Optional[str] = None  # alta|media|baixa|"" para limpar
+    observacoes: Optional[str] = None
+    previsao_fechamento: Optional[date] = None
+    limpar_previsao: Optional[bool] = None
+    status_operacional: Optional[str] = None
+    valor_liquido: Optional[float] = None
+    limpar_valor: Optional[bool] = None
+    faturamento_status: Optional[str] = None
+    consultor_usuario_id: Optional[int] = None
+    interna_ocean: Optional[bool] = None
+
+
+class EquipeSpecSendIn(BaseModel):
+    vaga_id: int
+    titulo: str = ""
+    enviado_em: date
+    empresa: Optional[str] = None
+    situacao: Optional[str] = "enviado"
+    notas: Optional[str] = None
+
+
+class EquipeSpecSendPatch(BaseModel):
+    titulo: Optional[str] = None
+    enviado_em: Optional[date] = None
+    empresa: Optional[str] = None
+    situacao: Optional[str] = None
+    notas: Optional[str] = None
+
+
 class PerfilConsultorIn(BaseModel):
     nome: Optional[str] = None
     cargo: Optional[str] = None

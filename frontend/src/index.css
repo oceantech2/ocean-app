@@ -103,3 +103,14 @@ code {
 .nfs-grade-body::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Consultant Panel — tipografia alinhada à landing */
+.proposal-shell {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+.proposal-display {
+  font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+}
+.proposal-login {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}

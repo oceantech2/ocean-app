@@ -656,6 +656,36 @@ export const twofaService = {
   desativar: () => api.post('/auth/2fa/desativar'),
 };
 
+// Conector Claude MCP do ERP (feature 106)
+export type PedidoClaudeErp = {
+  cliente_nome: string;
+  usuario: string;
+  mcp_url: string;
+};
+
+export type ConexaoClaudeErp = {
+  id: number;
+  cliente_nome: string;
+  criado_em: string | null;
+  ultimo_uso_em: string | null;
+};
+
+export const mcpErpService = {
+  obterPedido: async (pedido: string) => {
+    const { data } = await api.get<PedidoClaudeErp>('/mcp-erp/oauth/pedido', { params: { pedido } });
+    return data;
+  },
+  consentir: async (pedido: string, aprovar: boolean) => {
+    const { data } = await api.post<{ redirect_url: string }>('/mcp-erp/oauth/consentir', { pedido, aprovar });
+    return data.redirect_url;
+  },
+  listarConexoes: async () => {
+    const { data } = await api.get<{ mcp_url: string; items: ConexaoClaudeErp[] }>('/mcp-erp/conexoes');
+    return data;
+  },
+  desconectar: (id: number) => api.delete(`/mcp-erp/conexoes/${id}`),
+};
+
 // Patrimônio
 export const patrimonioService = {
   listar: (params?: { colaborador_id?: number; status?: string; tipo?: string }) =>

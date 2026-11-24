@@ -21,6 +21,7 @@ const Configuracoes = lazy(() => import('./pages/Configuracoes'));
 const FluxoCaixa = lazy(() => import('./pages/FluxoCaixa'));
 const Patrimonio = lazy(() => import('./pages/Patrimonio'));
 const Contratos = lazy(() => import('./pages/Contratos'));
+const ConectarClaude = lazy(() => import('./pages/ConectarClaude'));
 
 const PAGE_COMPONENTS: Record<string, React.LazyExoticComponent<() => JSX.Element>> = {
   dashboard: Dashboard,
@@ -81,6 +82,16 @@ export default function App() {
       <Router>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route
+            path="/conectar-claude"
+            element={
+              <ProtectedRoute>
+                <Suspense fallback={<div className="flex items-center justify-center h-64 text-gray-500">Carregando...</div>}>
+                  <ConectarClaude />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
           <Route path="/dashboard" element={<Protected><Dashboard /></Protected>} />
           {PAGINAS_CATALOGO.filter((p) => p.key !== 'dashboard').map((p) => (
             <Route

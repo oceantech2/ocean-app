@@ -1,60 +1,213 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProposalAuthStore } from '../store';
 
-const navCls = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-1.5 rounded-lg text-sm font-medium transition ${
-    isActive ? 'bg-ocean-50 text-ocean-800' : 'text-gray-600 hover:bg-gray-100'
-  }`;
+type IconProps = { className?: string };
+
+function IconPropostas({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6M7 4h7l3 3v13a1 1 0 01-1 1H7a1 1 0 01-1-1V5a1 1 0 011-1z" />
+    </svg>
+  );
+}
+
+function IconModelos({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h4l2 2h6a2 2 0 012 2v10a2 2 0 01-2 2H6a2 2 0 01-2-2V6z" />
+    </svg>
+  );
+}
+
+function IconVagas({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2m-9 0h12a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9a2 2 0 012-2z" />
+    </svg>
+  );
+}
+
+function IconEquipe({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M17 20v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2m18 0v-2a4 4 0 00-3-3.87M14 7a4 4 0 11-8 0 4 4 0 018 0zm6 3a3 3 0 11-6 0 3 3 0 016 0z"
+      />
+    </svg>
+  );
+}
+
+function IconPerfil({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM4 21a8 8 0 1116 0" />
+    </svg>
+  );
+}
+
+function IconMenu({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
+  );
+}
+
+function IconFechar({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+const NAV = [
+  {
+    to: '/',
+    label: 'Propostas',
+    Icon: IconPropostas,
+    match: (p: string) =>
+      !p.startsWith('/modelos') &&
+      !p.startsWith('/vagas') &&
+      !p.startsWith('/candidaturas') &&
+      !p.startsWith('/equipe') &&
+      p !== '/perfil' &&
+      !p.startsWith('/conectar-claude'),
+  },
+  { to: '/modelos', label: 'Modelos', Icon: IconModelos, match: (p: string) => p.startsWith('/modelos') },
+  {
+    to: '/vagas',
+    label: 'Vagas',
+    Icon: IconVagas,
+    match: (p: string) => p.startsWith('/vagas') || p.startsWith('/candidaturas'),
+  },
+  {
+    to: '/equipe',
+    label: 'Equipe',
+    Icon: IconEquipe,
+    match: (p: string) => p.startsWith('/equipe'),
+  },
+] as const;
 
 export default function ProposalLayout({ children }: { children: ReactNode }) {
   const { usuario, logout } = useProposalAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const emModelos = pathname.startsWith('/modelos');
-  const emVagas = pathname.startsWith('/vagas') || pathname.startsWith('/candidaturas');
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  useEffect(() => {
+    setMenuAberto(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuAberto) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuAberto(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuAberto]);
 
   const sair = () => {
     logout();
     navigate('/login', { replace: true });
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 min-w-0">
-            <Link to="/" className="flex items-center gap-3 shrink-0">
-              <img src="/logo.png" alt="Ocean" className="h-9 w-auto" />
-              <span className="hidden md:inline text-lg font-semibold text-ocean-900 whitespace-nowrap">Consultant Panel</span>
-            </Link>
-            <nav className="flex items-center gap-1">
-              <NavLink to="/" className={navCls({ isActive: !emModelos && !emVagas && pathname !== '/perfil' })}>
-                Propostas
-              </NavLink>
-              <NavLink to="/modelos" className={navCls}>
-                Modelos
-              </NavLink>
-              <NavLink to="/vagas" className={navCls({ isActive: emVagas })}>
-                Vagas
-              </NavLink>
-            </nav>
+  const navItem = (to: string, label: string, Icon: (p: IconProps) => JSX.Element, ativo: boolean) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={to === '/'}
+      className={`group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+        ativo
+          ? 'bg-[#359cef] text-white shadow-sm'
+          : 'text-white/75 hover:bg-white/10 hover:text-white'
+      }`}
+    >
+      <Icon className={`w-5 h-5 shrink-0 ${ativo ? 'text-white' : 'text-white/60 group-hover:text-white'}`} />
+      <span>{label}</span>
+    </NavLink>
+  );
+
+  const sidebar = (
+    <aside className="flex h-full w-[260px] flex-col bg-[#374c68] text-white">
+      <div className="flex h-[72px] items-center gap-3 border-b border-white/10 px-5">
+        <Link to="/" className="flex min-w-0 items-center gap-3" onClick={() => setMenuAberto(false)}>
+          <img src="/logo.png" alt="Ocean" className="h-9 w-auto brightness-0 invert" />
+          <div className="min-w-0 leading-tight">
+            <p className="proposal-display truncate text-sm font-semibold tracking-tight">Ocean</p>
+            <p className="truncate text-[11px] font-medium uppercase tracking-[0.14em] text-[#b8ddf8]">
+              Consultant Panel
+            </p>
           </div>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600 hidden sm:inline">{usuario}</span>
-            <Link to="/perfil" className="text-sm text-ocean-700 hover:underline">
-              Meu perfil
-            </Link>
-            <button
-              onClick={sair}
-              className="text-sm px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition"
-            >
-              Sair
-            </button>
-          </div>
+        </Link>
+      </div>
+
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-5">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b8ddf8]">Menu</p>
+        {NAV.map(({ to, label, Icon, match }) => navItem(to, label, Icon, match(pathname)))}
+      </nav>
+
+      <div className="border-t border-white/10 px-3 py-4">
+        <div className="mb-3 rounded-md bg-white/5 px-3 py-2.5">
+          <p className="truncate text-sm font-medium text-white">{usuario}</p>
+          <p className="text-xs text-white/50">Consultor</p>
         </div>
-      </header>
-      <main className="max-w-6xl mx-auto px-4 py-6">{children}</main>
+        {navItem('/perfil', 'Meu perfil', IconPerfil, pathname === '/perfil')}
+        <button
+          type="button"
+          onClick={sair}
+          className="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M17 16l4-4m0 0l-4-4m4 4H9m4 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
+            />
+          </svg>
+          Sair
+        </button>
+      </div>
+    </aside>
+  );
+
+  return (
+    <div className="proposal-shell flex h-screen overflow-hidden bg-[#f1f3f5] text-[#374c68]">
+      <div className="hidden shrink-0 lg:block">{sidebar}</div>
+
+      {menuAberto && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-[#131b24]/50"
+            aria-label="Fechar menu"
+            onClick={() => setMenuAberto(false)}
+          />
+          <div className="absolute inset-y-0 left-0 shadow-2xl">{sidebar}</div>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#cccccc]/60 bg-white px-4 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMenuAberto(true)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md text-[#374c68] hover:bg-[#eef2f6]"
+            aria-label="Abrir menu"
+          >
+            {menuAberto ? <IconFechar /> : <IconMenu />}
+          </button>
+          <p className="proposal-display truncate text-sm font-semibold">Consultant Panel</p>
+        </header>
+
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

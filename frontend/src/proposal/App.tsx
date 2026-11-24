@@ -19,6 +19,10 @@ import VagaEditor from './pages/VagaEditor';
 import VagaDetalhe from './pages/VagaDetalhe';
 import CurriculoAbrir from './pages/CurriculoAbrir';
 import ConectarClaude from './pages/ConectarClaude';
+import PortfolioEquipe from './pages/equipe/Portfolio';
+import FaturamentoEquipe from './pages/equipe/Faturamento';
+import SpecSendEquipe from './pages/equipe/SpecSend';
+import DesempenhoEquipe from './pages/equipe/Desempenho';
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const isAuthenticated = useProposalAuthStore((s) => s.isAuthenticated);
@@ -67,6 +71,11 @@ export default function App() {
         <Route path="/vagas/nova" element={<ProtectedRoute><VagaEditor /></ProtectedRoute>} />
         <Route path="/vagas/:id" element={<ProtectedRoute><VagaDetalhe /></ProtectedRoute>} />
         <Route path="/vagas/:id/editar" element={<ProtectedRoute><VagaEditor /></ProtectedRoute>} />
+        <Route path="/equipe" element={<ProtectedRoute><Navigate to="/equipe/portfolio" replace /></ProtectedRoute>} />
+        <Route path="/equipe/portfolio" element={<ProtectedRoute><PortfolioEquipe /></ProtectedRoute>} />
+        <Route path="/equipe/faturamento" element={<ProtectedRoute><FaturamentoEquipe /></ProtectedRoute>} />
+        <Route path="/equipe/spec-send" element={<ProtectedRoute><SpecSendEquipe /></ProtectedRoute>} />
+        <Route path="/equipe/desempenho" element={<ProtectedRoute><DesempenhoEquipe /></ProtectedRoute>} />
         <Route path="/candidaturas/:id/curriculo" element={<ProtectedRoute><CurriculoAbrir /></ProtectedRoute>} />
         <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
         <Route path="/conectar-claude" element={<ProtectedRoute><ConectarClaude /></ProtectedRoute>} />

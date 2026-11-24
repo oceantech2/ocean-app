@@ -49,26 +49,14 @@ const FILTROS_VAZIOS: FiltrosPropostas = {
   criado_por: '',
 };
 
-const isoLocal = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-function filtrosMesAtual(): FiltrosPropostas {
-  const hoje = new Date();
-  return {
-    ...FILTROS_VAZIOS,
-    data_de: isoLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1)),
-    data_ate: isoLocal(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)),
-  };
-}
-
 const botaoIcone =
-  'inline-flex items-center justify-center p-1.5 rounded transition disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center p-1.5 rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed';
 
 export default function Lista() {
   const papel = useProposalAuthStore((s) => s.papel);
   const isAdmin = papel === 'admin';
-  const [filtros, setFiltros] = useState<FiltrosPropostas>(filtrosMesAtual);
-  const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosPropostas>(filtros);
+  const [filtros, setFiltros] = useState<FiltrosPropostas>(FILTROS_VAZIOS);
+  const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosPropostas>(FILTROS_VAZIOS);
   const [autores, setAutores] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [recarga, setRecarga] = useState(0);
@@ -136,22 +124,30 @@ export default function Lista() {
 
   const paginas = Math.max(1, Math.ceil(total / pageSize));
   const campo =
-    'px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-ocean-600';
+    'h-9 w-full rounded-md border border-[#cccccc] bg-white px-3 text-sm text-[#374c68] shadow-sm transition placeholder:text-[#7d7d7d] focus:outline-none focus:ring-1 focus:ring-[#359cef]';
 
   return (
     <ProposalLayout>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-        <h1 className="text-2xl font-semibold text-gray-900">Propostas</h1>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#2976b1]">Gestão</p>
+          <h1 className="proposal-display text-2xl font-semibold tracking-tight text-[#374c68] lg:text-3xl">
+            Propostas
+          </h1>
+          <p className="mt-1 text-sm text-[#6f6f6f]">
+            {loading ? 'Carregando…' : `${total} proposta${total === 1 ? '' : 's'}`}
+          </p>
+        </div>
         <Link
           to="/nova"
-          className="px-4 py-2 rounded-lg bg-ocean-700 text-white text-sm font-medium hover:bg-ocean-800 transition whitespace-nowrap self-start sm:self-auto"
+          className="inline-flex items-center justify-center rounded-md bg-[#359cef] px-4 py-2.5 text-sm font-medium text-white shadow transition-colors hover:bg-[#2976b1] self-start sm:self-auto"
         >
           Nova proposta
         </Link>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="mb-4 rounded-lg bg-white p-4 ring-1 ring-[#374c68]/5 sm:p-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
             value={filtros.empresa}
             onChange={(e) => alterarFiltro('empresa', e.target.value)}
@@ -190,7 +186,7 @@ export default function Lista() {
               </option>
             ))}
           </select>
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+          <label className="flex items-center gap-2 text-sm text-[#6f6f6f]">
             <span className="whitespace-nowrap">Data de</span>
             <input
               type="date"
@@ -199,7 +195,7 @@ export default function Lista() {
               className={`${campo} flex-1 min-w-0`}
             />
           </label>
-          <label className="flex items-center gap-2 text-sm text-gray-600">
+          <label className="flex items-center gap-2 text-sm text-[#6f6f6f]">
             <span>até</span>
             <input
               type="date"
@@ -225,7 +221,7 @@ export default function Lista() {
             <button
               type="button"
               onClick={() => setFiltros(FILTROS_VAZIOS)}
-              className="px-3 py-2 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-100 transition"
+              className="h-9 rounded-md border border-[#cccccc] px-3 text-sm text-[#374c68] transition hover:bg-[#eef2f6]"
             >
               Limpar filtros
             </button>
@@ -233,57 +229,57 @@ export default function Lista() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="overflow-hidden rounded-lg bg-white ring-1 ring-[#374c68]/5">
         {loading ? (
-          <div className="flex justify-center py-16">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-ocean-700" />
+          <div className="flex justify-center py-20">
+            <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#374c68]/20 border-t-[#359cef]" />
           </div>
         ) : itens.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">
+          <div className="px-6 py-20 text-center text-[#6f6f6f]">
             {temFiltro ? 'Nenhuma proposta encontrada com esses filtros' : 'Nenhuma proposta ainda'}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-left text-gray-600">
+              <thead className="border-b border-[#e7e9ec] bg-[#f1f3f5] text-left text-[#6f6f6f]">
                 <tr>
-                  <th className="px-3 py-3 font-medium">Empresa</th>
-                  <th className="px-3 py-3 font-medium">Divisão</th>
-                  <th className="px-3 py-3 font-medium">Projeto</th>
-                  <th className="px-3 py-3 font-medium">Data</th>
-                  <th className="px-3 py-3 font-medium">Validade</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 font-medium">Criado por</th>
-                  <th className="px-3 py-3 font-medium text-right">Ações</th>
+                  <th className="px-4 py-3 font-medium">Empresa</th>
+                  <th className="px-4 py-3 font-medium">Divisão</th>
+                  <th className="px-4 py-3 font-medium">Projeto</th>
+                  <th className="px-4 py-3 font-medium">Data</th>
+                  <th className="px-4 py-3 font-medium">Validade</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Criado por</th>
+                  <th className="px-4 py-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#e7e9ec]">
                 {itens.map((p) => (
-                  <tr key={p.id} className="hover:bg-gray-50">
-                    <td className="px-3 py-3 text-gray-900 break-words">{p.cliente_nome}</td>
-                    <td className="px-3 py-3 text-gray-600">
+                  <tr key={p.id} className="transition-colors hover:bg-[#eef2f6]/70">
+                    <td className="px-4 py-3 font-medium text-[#263343] break-words">{p.cliente_nome}</td>
+                    <td className="px-4 py-3 text-[#6f6f6f]">
                       {p.modelo_nome}
-                      {p.moeda && <div className="text-xs text-gray-500">{rotuloIdiomaMoeda(p)}</div>}
+                      {p.moeda && <div className="text-xs text-[#7d7d7d]">{rotuloIdiomaMoeda(p)}</div>}
                     </td>
-                    <td className="px-3 py-3 text-gray-600 break-words">
+                    <td className="px-4 py-3 text-[#6f6f6f] break-words">
                       {resumoProjetos(p.projeto_nome, p.projetos_total)}
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
+                    <td className="px-4 py-3 whitespace-nowrap text-[#6f6f6f]">
                       {p.data_proposta ? formatarDataISO(p.data_proposta) : formatarData(p.emitida_em)}
                     </td>
-                    <td className="px-3 py-3 whitespace-nowrap">{formatarData(p.validade)}</td>
-                    <td className="px-3 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap text-[#6f6f6f]">{formatarData(p.validade)}</td>
+                    <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
                     </td>
-                    <td className="px-3 py-3 text-gray-600 break-all">{p.criado_por_usuario || '—'}</td>
-                    <td className="px-3 py-3">
+                    <td className="px-4 py-3 text-[#6f6f6f] break-all">{p.criado_por_usuario || '—'}</td>
+                    <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         <Tooltip texto="Copiar link">
                           <button
                             type="button"
                             onClick={() => copiarLink(p.codigo)}
                             aria-label="Copiar link"
-                            className={`${botaoIcone} bg-ocean-50 text-ocean-700 hover:bg-sky-100`}
+                            className={`${botaoIcone} bg-[#eef2f6] text-[#2976b1] hover:bg-[#b8ddf8]/40`}
                           >
                             <IconLink className="w-4 h-4" />
                           </button>
@@ -292,7 +288,7 @@ export default function Lista() {
                           <Link
                             to={`/propostas/${p.id}`}
                             aria-label="Ver proposta"
-                            className={`${botaoIcone} bg-gray-100 text-gray-700 hover:bg-gray-200`}
+                            className={`${botaoIcone} bg-[#e7e9ec] text-[#374c68] hover:bg-[#cccccc]/50`}
                           >
                             <IconExibir className="w-4 h-4" />
                           </Link>
@@ -325,21 +321,21 @@ export default function Lista() {
       </div>
 
       {paginas > 1 && (
-        <div className="flex items-center justify-end gap-3 mt-4 text-sm">
+        <div className="mt-4 flex items-center justify-end gap-3 text-sm">
           <button
             onClick={() => setPage((p) => p - 1)}
             disabled={page <= 1}
-            className="px-3 py-1.5 rounded-lg border border-gray-300 disabled:opacity-40"
+            className="rounded-md border border-[#cccccc] px-3 py-1.5 text-[#374c68] transition hover:bg-white disabled:opacity-40"
           >
             Anterior
           </button>
-          <span className="text-gray-600">
+          <span className="text-[#6f6f6f]">
             Página {page} de {paginas}
           </span>
           <button
             onClick={() => setPage((p) => p + 1)}
             disabled={page >= paginas}
-            className="px-3 py-1.5 rounded-lg border border-gray-300 disabled:opacity-40"
+            className="rounded-md border border-[#cccccc] px-3 py-1.5 text-[#374c68] transition hover:bg-white disabled:opacity-40"
           >
             Próxima
           </button>
