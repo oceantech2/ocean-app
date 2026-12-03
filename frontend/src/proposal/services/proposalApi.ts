@@ -472,6 +472,8 @@ export interface Candidatura {
   disponibilidade: string | null;
   mobilidade: string | null;
   curriculo_nome: string | null;
+  /** Link do Google Drive depois que a planilha salvou o arquivo */
+  curriculo_url?: string | null;
   criada_em: string | null;
   planilha_status: 'enviada' | 'pendente';
   planilha_enviada_em: string | null;

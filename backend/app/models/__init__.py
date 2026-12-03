@@ -1,6 +1,6 @@
 from sqlalchemy import (
     Column, Integer, String, Float, DateTime, Boolean, ForeignKey, Enum, Text, Date,
-    Numeric, CheckConstraint, Index, UniqueConstraint, SmallInteger, text,
+    Numeric, CheckConstraint, Index, UniqueConstraint, SmallInteger, LargeBinary, text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
@@ -694,6 +694,9 @@ class Candidatura(Base):
     consentimento_em = Column(DateTime, nullable=False)
     curriculo_path = Column(Text, nullable=True)
     curriculo_nome = Column(String(255), nullable=True)
+    # Arquivo guardado no banco só até a planilha confirmar; depois fica no Google Drive (link abaixo)
+    curriculo_pendente = Column(LargeBinary, nullable=True)
+    curriculo_drive_url = Column(Text, nullable=True)
     criada_em = Column(DateTime, nullable=False, default=datetime.utcnow)
     ip = Column(String(64), nullable=True)
     planilha_enviada_em = Column(DateTime, nullable=True)

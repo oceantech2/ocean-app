@@ -2,7 +2,8 @@
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
@@ -100,6 +101,16 @@ def abrir_curriculo(
     c = db.query(Candidatura).filter(Candidatura.id == candidatura_id).first()
     if not c:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=MSG_CANDIDATURA_NAO_ENCONTRADA)
+    if c.curriculo_pendente:
+        nome = c.curriculo_nome or f"curriculo_{c.id}"
+        return Response(
+            content=c.curriculo_pendente,
+            media_type=anexo_nf.media_type(nome, c.curriculo_nome),
+            headers={"Content-Disposition": anexo_nf._content_disposition(nome)},
+        )
+    if c.curriculo_drive_url:
+        # Já está no Drive: o painel abre o link direto (curriculo_url); aqui só redireciona quem abrir a rota
+        return RedirectResponse(c.curriculo_drive_url)
     if not c.curriculo_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=anexo_nf.MSG_ARQUIVO_PERDIDO)
     return anexo_nf.resposta_inline(c.curriculo_path, c.curriculo_nome, f"curriculo_{c.id}")

@@ -39,9 +39,15 @@ Web App do Google Apps Script mantido pela Ocean (cópia versionada: `backend/sc
   "pretensaoMax": 50000,
   "disponibilidade": "30 dias",
   "mobilidade": "Sim",
-  "linkCv": "https://consultantpanel.oceantalentsolutions.com/candidaturas/123/curriculo"
+  "cv": { "nome": "curriculo.pdf", "mime": "application/pdf", "base64": "JVBERi0xLjQK..." }
 }
 ```
+
+### Currículo no Google Drive (03/12/2026)
+
+- `cv` vai enquanto o arquivo ainda está no banco (`candidaturas.curriculo_pendente`). O Apps Script salva em `Candidatura <externalId> - <nome>.<ext>` na pasta da propriedade `CV_FOLDER_ID` (reenvio reaproveita o arquivo de mesmo nome) e grava esse link em "Link do CV" (Pessoas) e "CV (Link)" (Job post).
+- A resposta traz `linkCv`. Com link `https://`, o servidor guarda em `curriculo_drive_url` e apaga o arquivo do banco; sem link (Apps Script sem `CV_FOLDER_ID`), o arquivo continua no banco e o painel o serve.
+- `linkCv` só é enviado quando já existe link (Drive, ou rota do painel para candidaturas antigas com arquivo em disco/Storage).
 
 Regras:
 

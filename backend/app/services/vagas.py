@@ -183,6 +183,7 @@ def serializar_candidatura(c: Candidatura) -> dict:
         "disponibilidade": c.disponibilidade,
         "mobilidade": c.mobilidade,
         "curriculo_nome": c.curriculo_nome,
+        "curriculo_url": c.curriculo_drive_url,
         "criada_em": _iso(c.criada_em),
         "planilha_status": "enviada" if c.planilha_enviada_em else "pendente",
         "planilha_enviada_em": _iso(c.planilha_enviada_em),

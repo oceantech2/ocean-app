@@ -2,9 +2,13 @@
 
 A planilha grava/atualiza a pessoa em Pessoas e, se couber, uma linha Job post na planilha da
 vaga. `idCandidatura` na resposta vem vazio; o status "enviada" depende só de `ok: true`.
+
+O currículo vai junto em base64 (`cv`): o Apps Script salva no Google Drive da Ocean e devolve
+`linkCv`. Só então o arquivo sai do banco; até lá ele fica em `curriculo_pendente` para o reenvio.
 """
 from __future__ import annotations
 
+import base64
 import logging
 from datetime import datetime
 
@@ -12,6 +16,7 @@ import httpx
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import settings
+from app.services import anexo_nf
 from app.database import SessionLocal
 from app.models import Candidatura
 from app.services.vagas import DISPONIBILIDADE, INGLES, MOBILIDADE
@@ -22,8 +27,24 @@ _TIMEOUT = httpx.Timeout(30.0)
 MSG_NAO_CONFIGURADA = "Integração com a planilha não configurada"
 
 
-def link_curriculo(c: Candidatura) -> str:
-    return f"{settings.consultant_panel_url()}/candidaturas/{c.id}/curriculo"
+def link_curriculo(c: Candidatura) -> str | None:
+    """Link do Drive quando já existe; candidaturas antigas usam a rota do painel (arquivo em disco/Storage)."""
+    if c.curriculo_drive_url:
+        return c.curriculo_drive_url
+    if c.curriculo_path:
+        return f"{settings.consultant_panel_url()}/candidaturas/{c.id}/curriculo"
+    return None
+
+
+def arquivo_curriculo(c: Candidatura) -> dict | None:
+    if not c.curriculo_pendente:
+        return None
+    nome = c.curriculo_nome or f"curriculo_{c.id}.pdf"
+    return {
+        "nome": nome,
+        "mime": anexo_nf.media_type(nome, c.curriculo_nome),
+        "base64": base64.b64encode(c.curriculo_pendente).decode("ascii"),
+    }
 
 
 def montar_payload(c: Candidatura) -> dict:
@@ -52,7 +73,8 @@ def montar_payload(c: Candidatura) -> dict:
         "pretensaoMax": float(c.pretensao_max),
         "disponibilidade": DISPONIBILIDADE.get(c.disponibilidade or ""),
         "mobilidade": MOBILIDADE.get(c.mobilidade or ""),
-        "linkCv": link_curriculo(c) if c.curriculo_path else None,
+        "linkCv": link_curriculo(c),
+        "cv": arquivo_curriculo(c),
         "vagaId": vaga.codigo_planilha,
         "vaga": vaga.titulo,
         "cliente": vaga.cliente,
@@ -106,6 +128,13 @@ def enviar(c: Candidatura) -> bool:
     c.planilha_id_candidatura = str(dados.get("idCandidatura") or "")[:40] or None
     c.planilha_id_pessoa = str(dados.get("idPessoa") or "")[:40] or None
     c.planilha_erro = None
+    link = str(dados.get("linkCv") or "").strip()
+    if link.startswith("https://"):
+        c.curriculo_drive_url = link
+        c.curriculo_pendente = None
+    elif c.curriculo_pendente:
+        # Planilha aceitou mas não salvou o arquivo (Apps Script sem a pasta do Drive): mantém no banco
+        logger.warning("Candidatura %s enviada sem link do Drive; currículo segue no banco", c.id)
     return True
 
 

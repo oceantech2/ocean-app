@@ -54,7 +54,16 @@ function Lista({ titulo, texto }: { titulo: string; texto: string | null }) {
 }
 
 /** `janela` deve ser aberta no clique, antes do download, para o navegador não bloquear o pop-up. */
-export async function abrirCurriculo(c: Pick<Candidatura, 'id' | 'curriculo_nome'>, janela: Window | null) {
+export async function abrirCurriculo(
+  c: Pick<Candidatura, 'id' | 'curriculo_nome'> & { curriculo_url?: string | null },
+  janela: Window | null,
+) {
+  // Currículo já no Google Drive: abre o link direto (o Drive controla o acesso)
+  if (c.curriculo_url) {
+    if (janela) janela.location.href = c.curriculo_url;
+    else window.open(c.curriculo_url, '_blank', 'noopener');
+    return;
+  }
   try {
     const blob = await baixarCurriculo(c.id);
     const url = URL.createObjectURL(blob);
@@ -114,7 +123,7 @@ function Candidaturas({ vaga, onAtualizar }: { vaga: Vaga; onAtualizar: () => vo
   };
 
   const curriculo = async (c: Candidatura) => {
-    const janela = /\.pdf$/i.test(c.curriculo_nome ?? '') ? window.open('', '_blank') : null;
+    const janela = c.curriculo_url || /\.pdf$/i.test(c.curriculo_nome ?? '') ? window.open('', '_blank') : null;
     setAbrindo(c.id);
     try {
       await abrirCurriculo(c, janela);

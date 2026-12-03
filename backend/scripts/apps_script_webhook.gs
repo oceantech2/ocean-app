@@ -5,6 +5,9 @@
  * Cópia versionada: backend/scripts/apps_script_webhook.gs (repo ocean-app).
  * Configuração: Configurações do projeto > Propriedades do script > WEBHOOK_SECRET
  *   (mesmo valor de SHEETS_WEBHOOK_SECRET no Render).
+ * Currículo no Drive (03/12/2026): o site manda o arquivo em "cv" ({nome, mime, base64}); ele é salvo na pasta
+ *   do Drive da propriedade CV_FOLDER_ID e o link vai para "Link do CV" (Pessoas) e "CV (Link)" (Job post).
+ *   A resposta devolve "linkCv"; sem CV_FOLDER_ID o arquivo não é salvo e o site o mantém no banco.
  * Implantação: Implantar > Nova implantação > App da Web, executar como "Eu", acesso "Qualquer pessoa".
  * Nunca sobrescreve dado existente de Pessoa: só preenche campos vazios.
  */
@@ -67,7 +70,13 @@ function registrarCandidatura_(d) {
     }
   }
 
-  // 2) Pessoa (por e-mail, depois LinkedIn)
+  // 2) Currículo no Drive (antes de gravar, para o link já ir para a planilha)
+  if (d.cv && d.cv.base64) {
+    var linkDrive = whSalvarCv_(d);
+    if (linkDrive) d.linkCv = linkDrive;
+  }
+
+  // 3) Pessoa (por e-mail, depois LinkedIn)
   var anteriores = [[d.cargo2, d.empresa2], [d.cargo3, d.empresa3]]
     .filter(function (p) { return whTem_(p[0]); })
     .map(function (p) { return p[0] + ' - ' + p[1]; }).join('; ');
@@ -83,13 +92,13 @@ function registrarCandidatura_(d) {
   };
   var pessoa = whRegistrarPessoa_(shP, campos, 'Candidato', WH_ORIGEM, WH_ATUALIZADO_POR);
 
-  // 3) Última candidatura (data e vaga) na linha da pessoa
+  // 4) Última candidatura (data e vaga) na linha da pessoa
   var agora = new Date();
   var rotulo = (vaga.id ? vaga.id + ' - ' : '') + (vaga.titulo || 'vaga sem título');
   shP.getRange(pessoa.linha, hP['Última candidatura em'] + 1).setValue(agora);
   shP.getRange(pessoa.linha, hP['Última vaga candidatada'] + 1).setValue(rotulo);
 
-  // 4) Linha "Job post" na planilha da vaga
+  // 5) Linha "Job post" na planilha da vaga
   var jp = whJobPost_(vaga, pessoa, campos, agora, shP, hP, rotulo);
 
   return {
@@ -99,8 +108,35 @@ function registrarCandidatura_(d) {
     pessoaNova: pessoa.pessoaNova,
     duplicado: jp.duplicado === true,
     planilhaVaga: jp.gravado ? 'gravado' : jp.motivo,
-    linhaPlanilhaVaga: jp.linha || null
+    linhaPlanilhaVaga: jp.linha || null,
+    linkCv: d.linkCv || ''
   };
+}
+
+/** Rodar uma vez no editor (a lista de propriedades tem mais de 50 e fica somente leitura na tela):
+ *  grava CV_FOLDER_ID (pasta Ocean > Operações > CVs de candidatos) e dispara a autorização do Drive. */
+function whConfigurarPastaCv() {
+  var idPasta = '10WxxrVVKvvQpJQN9NB-YrxbTtr_sMbPj';
+  var pasta = DriveApp.getFolderById(idPasta);
+  PropertiesService.getScriptProperties().setProperty('CV_FOLDER_ID', idPasta);
+  Logger.log('CV_FOLDER_ID = ' + idPasta + ' (' + pasta.getName() + ')');
+}
+
+/** Salva o currículo na pasta CV_FOLDER_ID e devolve o link. Reenvio da mesma candidatura reaproveita o arquivo. */
+function whSalvarCv_(d) {
+  var idPasta = PropertiesService.getScriptProperties().getProperty('CV_FOLDER_ID');
+  if (!idPasta) return '';
+  var pasta = DriveApp.getFolderById(idPasta);
+  var ext = (String(d.cv.nome || '').match(/\.[A-Za-z0-9]{1,5}$/) || ['.pdf'])[0].toLowerCase();
+  var pessoa = String(d.nome || '').replace(/[\\\/:*?"<>|#%]/g, '').replace(/\s+/g, ' ').trim();
+  var nome = 'Candidatura ' + (d.externalId || new Date().getTime()) + ' - ' + pessoa + ext;
+  var existentes = pasta.getFilesByName(nome);
+  while (existentes.hasNext()) {
+    var f = existentes.next();
+    if (!f.isTrashed()) return f.getUrl();
+  }
+  var blob = Utilities.newBlob(Utilities.base64Decode(d.cv.base64), d.cv.mime || 'application/pdf', nome);
+  return pasta.createFile(blob).getUrl();
 }
 
 /** Acrescenta a linha do candidato (Status "Job post") ao Mapeamento da planilha da vaga (só layout novo). */

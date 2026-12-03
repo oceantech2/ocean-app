@@ -807,6 +807,8 @@ def _migrar():
                 "empresa_3 VARCHAR(120)",
                 "idade INTEGER",
                 "nacionalidade VARCHAR(60)",
+                "curriculo_pendente BYTEA",
+                "curriculo_drive_url TEXT",
             ):
                 conn.execute(text(f"ALTER TABLE candidaturas ADD COLUMN IF NOT EXISTS {coluna}"))
             semeada = conn.execute(

@@ -138,12 +138,11 @@ def candidatar(
         criada_em=agora,
         ip=ip_origem(request),
         curriculo_nome=(curriculo.filename or "")[:255] or None,
+        curriculo_pendente=conteudo,
         planilha_tentativas=0,
     )
     db.add(c)
     try:
-        db.flush()
-        c.curriculo_path = anexo_nf.gravar("curriculos", c.id, curriculo.filename, conteudo, None, ext=ext)
         db.commit()
     except Exception:
         db.rollback()
