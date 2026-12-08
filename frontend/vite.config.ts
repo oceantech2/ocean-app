@@ -4,6 +4,8 @@ import prerenderSite from './site-prerender'
 
 // Em dev, proposal.localhost:5193 (cliente) e consultantpanel.localhost:5193 (painel) servem o app do
 // Proposal e landing.localhost:5193 serve o site institucional (espelha landing.oceantalentsolutions.com).
+// Com vários HTML de entrada o Vite fica em modo MPA e NÃO faz fallback SPA — deep links
+// (ex.: /conectar-claude?pedido=… do OAuth MCP) dariam 404 sem o rewrite abaixo.
 function hostsDev(): Plugin {
   return {
     name: 'hosts-dev',
@@ -19,6 +21,9 @@ function hostsDev(): Plugin {
             req.url = '/proposal.html'
           } else if (host.startsWith('landing.') || host.startsWith('site.')) {
             req.url = '/site.html'
+          } else {
+            // ERP (localhost:5193 ou host padrão): serve index.html; a URL no browser permanece
+            req.url = '/index.html'
           }
         }
         next()

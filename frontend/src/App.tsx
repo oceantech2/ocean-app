@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore, useUIStore } from './store';
 import Login from './components/Login';
@@ -49,7 +49,11 @@ function DarkModeSync() {
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
+  const { pathname, search } = useLocation();
+  if (isAuthenticated) return <>{children}</>;
+  // Depois do login volta ao endereço pedido (ex.: /conectar-claude?pedido=… do OAuth MCP)
+  const voltar = pathname === '/' || pathname === '/login' ? undefined : `${pathname}${search}`;
+  return <Navigate to="/login" replace state={voltar ? { voltar } : undefined} />;
 }
 
 function Protected({ children }: { children: React.ReactNode }) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { authService } from '../services/api';
 import { useAuthStore } from '../store';
@@ -16,7 +16,12 @@ export default function Login() {
   const [precisa2fa, setPrecisa2fa] = useState(false);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const setAuth = useAuthStore((state) => state.setAuth);
+  const voltar =
+    typeof (location.state as { voltar?: unknown } | null)?.voltar === 'string'
+      ? (location.state as { voltar: string }).voltar
+      : '/dashboard';
 
   // FR-008: limpar sessão residual ao abrir o login
   useEffect(() => {
@@ -38,7 +43,7 @@ export default function Login() {
         response.acesso_proposal ?? false,
       );
       toast.success('Login realizado com sucesso!');
-      navigate('/dashboard');
+      navigate(voltar.startsWith('/') ? voltar : '/dashboard', { replace: true });
     } catch (error: any) {
       if (!error.response) {
         toast.error(MSG_REDE);

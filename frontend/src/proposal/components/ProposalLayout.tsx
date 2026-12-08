@@ -64,6 +64,24 @@ function IconFechar({ className = 'w-5 h-5' }: IconProps) {
   );
 }
 
+function IconRecolher({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+    </svg>
+  );
+}
+
+function IconExpandir({ className = 'w-5 h-5' }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+    </svg>
+  );
+}
+
+const LS_SIDEBAR = 'proposal_sidebar_colapsado';
+
 const NAV = [
   {
     to: '/',
@@ -97,6 +115,13 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
+  const [colapsado, setColapsado] = useState(() => {
+    try {
+      return localStorage.getItem(LS_SIDEBAR) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     setMenuAberto(false);
@@ -111,56 +136,120 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [menuAberto]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_SIDEBAR, colapsado ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }, [colapsado]);
+
   const sair = () => {
     logout();
     navigate('/login', { replace: true });
   };
 
-  const navItem = (to: string, label: string, Icon: (p: IconProps) => JSX.Element, ativo: boolean) => (
+  const navItem = (
+    to: string,
+    label: string,
+    Icon: (p: IconProps) => JSX.Element,
+    ativo: boolean,
+    estreito: boolean,
+  ) => (
     <NavLink
       key={to}
       to={to}
       end={to === '/'}
-      className={`group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+      title={estreito ? label : undefined}
+      className={`group flex items-center rounded-md text-sm font-medium transition-colors ${
+        estreito ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+      } ${
         ativo
           ? 'bg-[#359cef] text-white shadow-sm'
           : 'text-white/75 hover:bg-white/10 hover:text-white'
       }`}
     >
       <Icon className={`w-5 h-5 shrink-0 ${ativo ? 'text-white' : 'text-white/60 group-hover:text-white'}`} />
-      <span>{label}</span>
+      {!estreito && <span>{label}</span>}
+      {estreito && <span className="sr-only">{label}</span>}
     </NavLink>
   );
 
-  const sidebar = (
-    <aside className="flex h-full w-[260px] flex-col bg-[#374c68] text-white">
-      <div className="flex h-[72px] items-center gap-3 border-b border-white/10 px-5">
-        <Link to="/" className="flex min-w-0 items-center gap-3" onClick={() => setMenuAberto(false)}>
-          <img src="/logo.png" alt="Ocean" className="h-9 w-auto brightness-0 invert" />
-          <div className="min-w-0 leading-tight">
-            <p className="proposal-display truncate text-sm font-semibold tracking-tight">Ocean</p>
-            <p className="truncate text-[11px] font-medium uppercase tracking-[0.14em] text-[#b8ddf8]">
-              Consultant Panel
-            </p>
-          </div>
+  const sidebar = (estreito: boolean) => (
+    <aside
+      className={`flex h-full flex-col bg-[#374c68] text-white transition-[width] duration-200 ease-out ${
+        estreito ? 'w-[72px]' : 'w-[260px]'
+      }`}
+    >
+      <div
+        className={`flex h-[72px] items-center border-b border-white/10 ${
+          estreito ? 'justify-center px-2' : 'gap-2 px-3'
+        }`}
+      >
+        <Link
+          to="/"
+          className={`flex min-w-0 items-center ${estreito ? 'justify-center' : 'flex-1 gap-3'}`}
+          onClick={() => setMenuAberto(false)}
+          title={estreito ? 'Ocean · Consultant Panel' : undefined}
+        >
+          <img src="/logo.png" alt="Ocean" className="h-9 w-auto shrink-0 brightness-0 invert" />
+          {!estreito && (
+            <div className="min-w-0 leading-tight">
+              <p className="proposal-display truncate text-sm font-semibold tracking-tight">Ocean</p>
+              <p className="truncate text-[11px] font-medium uppercase tracking-[0.14em] text-[#b8ddf8]">
+                Consultant Panel
+              </p>
+            </div>
+          )}
         </Link>
+        {!estreito && (
+          <button
+            type="button"
+            onClick={() => setColapsado(true)}
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+            aria-label="Recolher menu"
+            title="Recolher menu"
+          >
+            <IconRecolher className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-5">
-        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b8ddf8]">Menu</p>
-        {NAV.map(({ to, label, Icon, match }) => navItem(to, label, Icon, match(pathname)))}
+      <nav className={`flex flex-1 flex-col gap-1 overflow-y-auto py-5 ${estreito ? 'px-2' : 'px-3'}`}>
+        {!estreito && (
+          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b8ddf8]">Menu</p>
+        )}
+        {estreito && (
+          <button
+            type="button"
+            onClick={() => setColapsado(false)}
+            className="mb-2 hidden h-10 w-full items-center justify-center rounded-md text-white/60 transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+            aria-label="Expandir menu"
+            title="Expandir menu"
+          >
+            <IconExpandir className="h-4 w-4" />
+          </button>
+        )}
+        {NAV.map(({ to, label, Icon, match }) =>
+          navItem(to, label, Icon, match(pathname), estreito),
+        )}
       </nav>
 
-      <div className="border-t border-white/10 px-3 py-4">
-        <div className="mb-3 rounded-md bg-white/5 px-3 py-2.5">
-          <p className="truncate text-sm font-medium text-white">{usuario}</p>
-          <p className="text-xs text-white/50">Consultor</p>
-        </div>
-        {navItem('/perfil', 'Meu perfil', IconPerfil, pathname === '/perfil')}
+      <div className={`border-t border-white/10 py-4 ${estreito ? 'px-2' : 'px-3'}`}>
+        {!estreito && (
+          <div className="mb-3 rounded-md bg-white/5 px-3 py-2.5">
+            <p className="truncate text-sm font-medium text-white">{usuario}</p>
+            <p className="text-xs text-white/50">Consultor</p>
+          </div>
+        )}
+        {navItem('/perfil', 'Meu perfil', IconPerfil, pathname === '/perfil', estreito)}
         <button
           type="button"
           onClick={sair}
-          className="mt-1 flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          title={estreito ? 'Sair' : undefined}
+          className={`mt-1 flex w-full items-center rounded-md text-sm font-medium text-white/70 transition-colors hover:bg-white/10 hover:text-white ${
+            estreito ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2.5'
+          }`}
         >
           <svg className="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden>
             <path
@@ -169,7 +258,8 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
               d="M17 16l4-4m0 0l-4-4m4 4H9m4 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1"
             />
           </svg>
-          Sair
+          {!estreito && 'Sair'}
+          {estreito && <span className="sr-only">Sair</span>}
         </button>
       </div>
     </aside>
@@ -177,7 +267,7 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="proposal-shell flex h-screen overflow-hidden bg-[#f1f3f5] text-[#374c68]">
-      <div className="hidden shrink-0 lg:block">{sidebar}</div>
+      <div className="hidden shrink-0 lg:block">{sidebar(colapsado)}</div>
 
       {menuAberto && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -187,7 +277,7 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
             aria-label="Fechar menu"
             onClick={() => setMenuAberto(false)}
           />
-          <div className="absolute inset-y-0 left-0 shadow-2xl">{sidebar}</div>
+          <div className="absolute inset-y-0 left-0 shadow-2xl">{sidebar(false)}</div>
         </div>
       )}
 
