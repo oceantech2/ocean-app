@@ -17,6 +17,7 @@ from app.api.routes import proposal_auth, proposal_perfil, proposal_propostas, p
 from app.api.routes import (
     proposal_acessos,
     proposal_equipe,
+    proposal_equipe_base,
     proposal_modelos,
     proposal_vagas,
     public_contato,
@@ -863,6 +864,7 @@ def _migrar():
         try:
             conn.execute(text("ALTER TABLE vaga_equipe ENABLE ROW LEVEL SECURITY"))
             conn.execute(text("ALTER TABLE equipe_spec_sends ENABLE ROW LEVEL SECURITY"))
+            conn.execute(text("ALTER TABLE equipe_painel_docs ENABLE ROW LEVEL SECURITY"))
             conn.commit()
         except Exception:
             conn.rollback()
@@ -956,6 +958,7 @@ app.include_router(proposal_modelos.router, prefix="/api/proposal/modelos", tags
 app.include_router(public_propostas.router, prefix="/api/public/propostas", tags=["Proposal · Público"])
 app.include_router(proposal_vagas.router, prefix="/api/proposal/vagas", tags=["Proposal · Vagas"])
 app.include_router(proposal_equipe.router, prefix="/api/proposal/equipe", tags=["Proposal · Equipe"])
+app.include_router(proposal_equipe_base.router, prefix="/api/proposal/equipe/base", tags=["Proposal · Equipe (Base de Dados)"])
 app.include_router(public_vagas.router, prefix="/api/public/vagas", tags=["Site · Vagas"])
 app.include_router(public_contato.router, prefix="/api/public/contato", tags=["Site · Contato"])
 

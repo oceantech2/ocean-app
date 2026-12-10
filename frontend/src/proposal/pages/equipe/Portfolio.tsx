@@ -1,402 +1,295 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import EquipeLayout from './EquipeLayout';
+import BarraBase from './BarraBase';
+import { mensagemErro } from '../../services/proposalApi';
 import {
-  atualizarVagaEquipe,
-  mensagemErro,
-  obterPortfolioEquipe,
-  PortfolioEquipe,
-  StatusOperacional,
-  VagaEquipeItem,
-  VagaEquipePatch,
-} from '../../services/proposalApi';
+  brl,
+  gravarDocPainel,
+  MESES,
+  moedaOuTraco,
+  dataBR,
+  normTxt,
+  obterPortfolioBase,
+  PainelDocs,
+  PortfolioBase,
+  rotuloMes,
+  VagaBase,
+} from '../../services/baseApi';
 
-const MESES = [
-  'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
-  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
-];
-
-const campo =
-  'px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#359cef]';
-
-function rotuloPrioridade(p: string | null | undefined) {
-  if (!p) return 'Sem prioridade';
-  return p === 'alta' ? 'Alta' : p === 'media' ? 'Média' : p === 'baixa' ? 'Baixa' : p;
-}
-
-function rotuloStatus(s: StatusOperacional) {
-  if (s === 'kickoff') return 'Kick-off';
-  if (s === 'on_hold') return 'On-hold';
-  return 'Aberta';
-}
-
-function formatarMoeda(v: string | null | undefined) {
-  const n = Number(v || 0);
-  return n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
+// Portfolio lido da aba Vagas da Base (+ Outplacement, fase 1). Prioridade, previsão, observações e ordem ficam no banco do painel.
+const PRIOS = ['Alta', 'Média', 'Baixa'];
+const COR_PRIO: Record<string, string> = {
+  Alta: 'text-red-600',
+  Média: 'text-yellow-600',
+  Baixa: 'text-slate-500',
+};
+const COR_SIT: Record<string, string> = {
+  'Em andamento': 'bg-amber-100 text-amber-900 border-amber-200',
+  'Kick-off': 'bg-sky-100 text-sky-900 border-sky-200',
+  'On-hold': 'bg-gray-100 text-gray-700 border-gray-200',
+};
+const ANO = new Date().getFullYear();
+const mesKey = (i: number) => `${ANO}-${String(i + 1).padStart(2, '0')}`;
+const campo = 'px-2 py-1 border border-gray-300 rounded-md text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#359cef]';
 
 export default function Portfolio() {
-  const hoje = new Date();
-  const [mesKpi, setMesKpi] = useState(hoje.getMonth() + 1);
-  const [anoKpi] = useState(hoje.getFullYear());
-  const [status, setStatus] = useState('');
-  const [empresa, setEmpresa] = useState('');
-  const [consultor, setConsultor] = useState('');
-  const [prioridade, setPrioridade] = useState('');
-  const [previsaoMes, setPrevisaoMes] = useState('');
-  const [data, setData] = useState<PortfolioEquipe | null>(null);
+  const [data, setData] = useState<PortfolioBase | null>(null);
+  const [painel, setPainel] = useState<PainelDocs | null>(null);
   const [loading, setLoading] = useState(true);
-  const [editando, setEditando] = useState<VagaEquipeItem | null>(null);
-  const [salvando, setSalvando] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
+  const [q, setQ] = useState('');
+  const [tipo, setTipo] = useState('');
+  const [prevSel, setPrevSel] = useState(mesKey(new Date().getMonth()));
 
-  const carregar = () => {
-    setLoading(true);
-    obterPortfolioEquipe({
-      mes: mesKpi,
-      ano: anoKpi,
-      status_operacional: status || undefined,
-      empresa: empresa || undefined,
-      consultor_usuario_id: consultor ? Number(consultor) : undefined,
-      prioridade: prioridade || undefined,
-      previsao_mes: previsaoMes ? Number(previsaoMes) : undefined,
-      previsao_ano: previsaoMes ? anoKpi : undefined,
-    })
-      .then(setData)
-      .catch((e) => toast.error(mensagemErro(e, 'Não foi possível carregar o Portfolio')))
-      .finally(() => setLoading(false));
+  const carregar = (atualizar = false) => {
+    if (atualizar) setAtualizando(true);
+    obterPortfolioBase(atualizar)
+      .then((r) => {
+        setData(r);
+        setPainel(r.painel);
+      })
+      .catch((e) => toast.error(mensagemErro(e, 'Não foi possível ler a Base de Dados')))
+      .finally(() => {
+        setLoading(false);
+        setAtualizando(false);
+      });
   };
+  useEffect(() => carregar(), []);
 
-  useEffect(() => {
-    carregar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mesKpi, anoKpi, status, empresa, consultor, prioridade, previsaoMes]);
-
-  const limparFiltros = () => {
-    setStatus('');
-    setEmpresa('');
-    setConsultor('');
-    setPrioridade('');
-    setPrevisaoMes('');
+  const pri = (v: VagaBase) => {
+    const p = painel?.pri[v.id]?.p ?? v.prioridade ?? '';
+    return p === 'Crítica' ? 'Alta' : p;
   };
+  const prev = (v: VagaBase) => painel?.prev[v.id]?.mes || '';
+  const obs = (v: VagaBase) => painel?.obs[v.id]?.text || '';
 
-  const salvar = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!editando) return;
-    setSalvando(true);
-    const form = e.target as HTMLFormElement;
-    const fd = new FormData(form);
-    const payload: VagaEquipePatch = {
-      prioridade: String(fd.get('prioridade') || ''),
-      status_operacional: String(fd.get('status_operacional') || 'aberta') as StatusOperacional,
-      observacoes: String(fd.get('observacoes') || ''),
-      faturamento_status: String(fd.get('faturamento_status') || 'pendente') as VagaEquipePatch['faturamento_status'],
-      interna_ocean: fd.get('interna_ocean') === 'on',
-    };
-    const prev = String(fd.get('previsao_fechamento') || '');
-    if (prev) payload.previsao_fechamento = prev;
-    else payload.limpar_previsao = true;
-    const valor = String(fd.get('valor_liquido') || '').trim();
-    if (valor) payload.valor_liquido = Number(valor.replace(',', '.'));
-    else payload.limpar_valor = true;
+  const salvar = async (col: keyof PainelDocs, chave: string, dados: Record<string, unknown>) => {
+    if (!painel) return;
+    const antes = painel;
+    setPainel({ ...painel, [col]: { ...painel[col], [chave]: dados } } as PainelDocs);
     try {
-      await atualizarVagaEquipe(editando.vaga_id, payload);
-      toast.success('Condução atualizada');
-      setEditando(null);
-      carregar();
-    } catch (err) {
-      toast.error(mensagemErro(err, 'Não foi possível salvar'));
-    } finally {
-      setSalvando(false);
+      await gravarDocPainel(col, chave, dados);
+    } catch (e) {
+      setPainel(antes);
+      toast.error(mensagemErro(e, 'Não foi possível salvar. Tente de novo.'));
     }
   };
 
-  const maxPrio = Math.max(1, ...(data?.por_prioridade.map((p) => p.quantidade) || [1]));
+  const ordem = painel?.ord.portfolio?.ids || [];
+  const lista = useMemo(() => {
+    if (!data) return [];
+    const toks = normTxt(q).split(/\s+/).filter(Boolean);
+    const pos: Record<string, number> = {};
+    ordem.forEach((id, i) => (pos[id] = i));
+    return data.vagas
+      .filter((v) => !tipo || v.tipo === tipo)
+      .filter((v) => {
+        if (!toks.length) return true;
+        const hay = normTxt([v.id, v.vaga, v.empresa, v.consultores, v.situacao, v.status, obs(v)].join(' | '));
+        return toks.every((t) => hay.includes(t));
+      })
+      .slice()
+      .sort((a, b) => (pos[a.id] ?? 1e6) - (pos[b.id] ?? 1e6));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, painel, q, tipo]);
+
+  const mover = (id: string, delta: number) => {
+    if (!data) return;
+    const atual = lista.map((v) => v.id).filter((x) => !x.startsWith('OUT:'));
+    const i = atual.indexOf(id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= atual.length) return;
+    atual.splice(j, 0, atual.splice(i, 1)[0]);
+    salvar('ord', 'portfolio', { ids: atual });
+  };
+
+  const previsaoTotal = data
+    ? data.vagas.filter((v) => prev(v) === prevSel).reduce((s, v) => s + (v.valor_liquido || 0), 0)
+    : 0;
+  const pode = !!data?.pode_editar;
 
   return (
     <EquipeLayout>
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold text-[#374c68]">Portfolio</h2>
-        <p className="mt-1 text-sm text-[#374c68]/65 max-w-3xl">
-          Vagas que estamos conduzindo, da mais urgente para a menos urgente. Vêm do cadastro de Vagas do
-          painel; as vagas internas da Ocean não entram.
-        </p>
-      </div>
-
-      {loading && !data ? (
+      <h2 className="text-xl font-semibold text-[#374c68] mb-1">Portfolio</h2>
+      <p className="text-sm text-gray-500 mb-3">
+        Vagas que estamos conduzindo, da aba Vagas da Base de Dados (Em andamento, Kick-off e On-hold). Vagas internas da
+        Ocean não entram.
+      </p>
+      <BarraBase lidoEm={data?.lido_em} erro={data?.erro} atualizando={atualizando} onAtualizar={() => carregar(true)} />
+      {loading ? (
         <div className="flex justify-center py-16">
           <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#359cef]" />
         </div>
+      ) : !data ? (
+        <div className="text-center py-12 text-gray-500">Não foi possível ler a Base de Dados.</div>
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Vagas ativas</p>
-              <p className="mt-2 text-3xl font-semibold text-[#374c68]">{data?.kpis.vagas_ativas ?? '—'}</p>
+            <div className="rounded-xl border bg-white p-4 shadow-sm">
+              <p className="text-xs uppercase text-gray-500">Vagas ativas</p>
+              <p className="mt-2 text-2xl font-semibold">{data.resumo.ativas}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Valor total (líquido)</p>
-              <p className="mt-2 text-3xl font-semibold text-[#374c68]">
-                {data ? formatarMoeda(data.kpis.valor_total_liquido) : '—'}
-              </p>
+            <div className="rounded-xl border bg-white p-4 shadow-sm">
+              <p className="text-xs uppercase text-gray-500">Valor líquido (a receber)</p>
+              <p className="mt-2 text-2xl font-semibold">{brl.format(data.resumo.valor)}</p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Previsão de fechamento</p>
-                <select
-                  className={`${campo} py-1`}
-                  value={mesKpi}
-                  aria-label="Mês da previsão"
-                  onChange={(e) => setMesKpi(Number(e.target.value))}
-                >
-                  {MESES.map((nome, i) => (
-                    <option key={nome} value={i + 1}>
-                      {nome}
-                    </option>
+            <div className="rounded-xl border bg-white p-4 shadow-sm">
+              <p className="text-xs uppercase text-gray-500">Previsão de fechamento</p>
+              <div className="mt-2 flex items-center gap-3">
+                <p className="text-2xl font-semibold">{brl.format(previsaoTotal)}</p>
+                <select className={campo} value={prevSel} onChange={(e) => setPrevSel(e.target.value)} aria-label="Mês da previsão">
+                  {MESES.map((m, i) => (
+                    <option key={m} value={mesKey(i)}>{m}</option>
                   ))}
                 </select>
               </div>
-              <p className="mt-2 text-3xl font-semibold text-[#374c68]">
-                {data?.kpis.previsao_fechamento_count ?? '—'}
-              </p>
-              <p className="text-xs text-gray-500 mt-1">vagas com previsão em {MESES[mesKpi - 1]}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm mb-6">
-            <h3 className="font-semibold text-[#374c68]">Vagas ativas por prioridade</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Alta, Média e Baixa, definidas aqui no painel. Vagas sem prioridade aparecem como &quot;Sem
-              prioridade&quot;.
-            </p>
-            <div className="space-y-3">
-              {(data?.por_prioridade || []).map((p) => (
-                <div key={p.prioridade} className="flex items-center gap-3">
-                  <span className="w-28 text-sm text-gray-600 shrink-0">{rotuloPrioridade(p.prioridade === 'sem' ? null : p.prioridade)}</span>
-                  <div className="flex-1 h-3 rounded-full bg-gray-100 overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#359cef]"
-                      style={{ width: `${(p.quantidade / maxPrio) * 100}%` }}
-                    />
-                  </div>
-                  <span className="w-8 text-sm font-medium text-right text-[#374c68]">{p.quantidade}</span>
-                </div>
-              ))}
+          <div className="rounded-xl border bg-white shadow-sm">
+            <div className="flex flex-wrap items-center gap-3 p-3 border-b text-sm">
+              <input className={campo} placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar vaga" />
+              <label className="flex items-center gap-2 text-gray-600">
+                Tipo
+                <select className={campo} value={tipo} onChange={(e) => setTipo(e.target.value)}>
+                  <option value="">Todos</option>
+                  <option value="Recrutamento">Recrutamento</option>
+                  <option value="Outplacement">Outplacement</option>
+                </select>
+              </label>
+              <span className="text-gray-500">
+                {lista.length === data.vagas.length ? `${lista.length} vagas` : `${lista.length} de ${data.vagas.length} vagas`}
+              </span>
             </div>
-          </div>
-
-          <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-            <h3 className="font-semibold text-[#374c68]">Vagas</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              Abertas, em Kick-off e On-hold. Ordenadas da mais perto de fechar. Prioridade, observações e
-              previsão ficam só neste módulo.
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 mb-4">
-              <select className={campo} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-                <option value="">Status: Todos</option>
-                <option value="aberta">Aberta</option>
-                <option value="kickoff">Kick-off</option>
-                <option value="on_hold">On-hold</option>
-              </select>
-              <select className={campo} value={empresa} onChange={(e) => setEmpresa(e.target.value)} aria-label="Empresa">
-                <option value="">Empresa: Todas</option>
-                {(data?.filtros.empresas || []).map((em) => (
-                  <option key={em} value={em}>
-                    {em}
-                  </option>
-                ))}
-              </select>
-              <select
-                className={campo}
-                value={previsaoMes}
-                onChange={(e) => setPrevisaoMes(e.target.value)}
-                aria-label="Previsão de fechamento"
-              >
-                <option value="">Previsão: Todas</option>
-                {MESES.map((nome, i) => (
-                  <option key={nome} value={i + 1}>
-                    {nome}
-                  </option>
-                ))}
-              </select>
-              <select
-                className={campo}
-                value={consultor}
-                onChange={(e) => setConsultor(e.target.value)}
-                aria-label="Consultor"
-              >
-                <option value="">Consultor: Todos</option>
-                {(data?.filtros.consultores || []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-              <select
-                className={campo}
-                value={prioridade}
-                onChange={(e) => setPrioridade(e.target.value)}
-                aria-label="Prioridade"
-              >
-                <option value="">Prioridade: Todas</option>
-                <option value="alta">Alta</option>
-                <option value="media">Média</option>
-                <option value="baixa">Baixa</option>
-                <option value="sem">Sem prioridade</option>
-              </select>
-              <button
-                type="button"
-                onClick={limparFiltros}
-                className="px-3 py-2 rounded-lg border border-gray-300 text-sm text-[#374c68] hover:bg-gray-50"
-              >
-                Limpar filtros
-              </button>
-            </div>
-
-            {loading ? (
-              <div className="flex justify-center py-10">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#359cef]" />
+            {data.vagas.length === 0 ? (
+              <div className="text-center py-12 text-gray-500">
+                Nenhuma vaga ativa na aba Vagas da Base (Situação Em andamento, Kick-off ou On-hold).
               </div>
-            ) : !data?.vagas.length ? (
-              <div className="text-center py-12 text-gray-500">Nenhuma vaga ativa no Portfolio</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-left text-gray-600">
                     <tr>
+                      {pode && <th className="px-2 py-3" aria-label="Mover" />}
                       <th className="px-3 py-3 font-medium">Vaga</th>
                       <th className="px-3 py-3 font-medium">Empresa</th>
-                      <th className="px-3 py-3 font-medium">Status</th>
+                      <th className="px-3 py-3 font-medium">Abertura</th>
                       <th className="px-3 py-3 font-medium">Prioridade</th>
-                      <th className="px-3 py-3 font-medium">Previsão</th>
-                      <th className="px-3 py-3 font-medium">Valor</th>
-                      <th className="px-3 py-3 font-medium">Consultor</th>
-                      <th className="px-3 py-3 font-medium" />
+                      <th className="px-3 py-3 font-medium">Valor líquido (a receber)</th>
+                      <th className="px-3 py-3 font-medium">Previsão de fechamento</th>
+                      <th className="px-3 py-3 font-medium">Status dos candidatos</th>
+                      <th className="px-3 py-3 font-medium">Consultores</th>
+                      <th className="px-3 py-3 font-medium">Observações</th>
+                      <th className="px-3 py-3 font-medium">Planilha</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {data.vagas.map((v) => (
-                      <tr key={v.vaga_id} className="hover:bg-gray-50">
-                        <td className="px-3 py-3 font-medium text-[#374c68]">{v.titulo}</td>
-                        <td className="px-3 py-3 text-gray-600">{v.empresa || '—'}</td>
-                        <td className="px-3 py-3">{rotuloStatus(v.status_operacional)}</td>
-                        <td className="px-3 py-3">{rotuloPrioridade(v.prioridade)}</td>
-                        <td className="px-3 py-3">
-                          {v.previsao_fechamento
-                            ? new Date(v.previsao_fechamento + 'T12:00:00').toLocaleDateString('pt-BR', {
-                                month: 'short',
-                                year: 'numeric',
-                              })
-                            : '—'}
-                        </td>
-                        <td className="px-3 py-3">{v.valor_liquido ? formatarMoeda(v.valor_liquido) : '—'}</td>
-                        <td className="px-3 py-3">{v.consultor_nome}</td>
-                        <td className="px-3 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setEditando(v)}
-                            className="text-[#359cef] hover:underline font-medium"
-                          >
-                            Editar
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {lista.map((v) => {
+                      const out = v.tipo === 'Outplacement';
+                      const edita = pode && !out;
+                      return (
+                        <tr key={v.id} className="align-top">
+                          {pode && (
+                            <td className="px-2 py-3 whitespace-nowrap">
+                              {!out && (
+                                <>
+                                  <button type="button" className="px-1 text-gray-400 hover:text-gray-700" onClick={() => mover(v.id, -1)} aria-label={`Subir ${v.id}`}>↑</button>
+                                  <button type="button" className="px-1 text-gray-400 hover:text-gray-700" onClick={() => mover(v.id, 1)} aria-label={`Descer ${v.id}`}>↓</button>
+                                </>
+                              )}
+                            </td>
+                          )}
+                          <td className="px-3 py-3 min-w-[14rem]">
+                            <div className="font-medium text-[#374c68]">{v.vaga_exib}</div>
+                            <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-xs ${COR_SIT[v.situacao] || COR_SIT['On-hold']}`}>
+                              {out ? 'Outplacement' : v.situacao}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3">{v.empresa || '—'}</td>
+                          <td className="px-3 py-3 whitespace-nowrap">{v.abertura ? dataBR(v.abertura) : '—'}</td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            {edita ? (
+                              <select
+                                className={`${campo} font-semibold ${COR_PRIO[pri(v)] || ''}`}
+                                value={pri(v)}
+                                onChange={(e) => salvar('pri', v.id, { p: e.target.value })}
+                                aria-label={`Prioridade da vaga ${v.id}`}
+                              >
+                                <option value="">Sem prioridade</option>
+                                {PRIOS.map((p) => (
+                                  <option key={p} value={p}>{p}</option>
+                                ))}
+                              </select>
+                            ) : out ? '—' : (
+                              <span className={`font-semibold ${COR_PRIO[pri(v)] || 'text-gray-500'}`}>{pri(v) || 'Sem prioridade'}</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap font-semibold">
+                            {moedaOuTraco(v.valor_liquido)}
+                            {v.valor_emitido > 0 && v.valor_total != null && (
+                              <div className="text-xs font-normal text-gray-500">de {brl.format(v.valor_total)}</div>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            {edita ? (
+                              <select className={campo} value={prev(v)} onChange={(e) => salvar('prev', v.id, { mes: e.target.value })} aria-label={`Previsão da vaga ${v.id}`}>
+                                <option value="">—</option>
+                                {MESES.map((m, i) => (
+                                  <option key={m} value={mesKey(i)}>{m}</option>
+                                ))}
+                                {prev(v) && !prev(v).startsWith(String(ANO)) && <option value={prev(v)}>{rotuloMes(prev(v))}</option>}
+                              </select>
+                            ) : out ? '—' : rotuloMes(prev(v))}
+                          </td>
+                          <td className="px-3 py-3 min-w-[10rem]">
+                            {out && v.outplacement ? (
+                              <>
+                                <div>{v.outplacement.resumo || '—'}</div>
+                                <div className="text-xs text-gray-500 mt-1">
+                                  Última sessão: {v.outplacement.ultima || '—'} · Próxima: {v.outplacement.proxima || '—'}
+                                  {v.outplacement.atualizado ? ` · Atualizado em ${v.outplacement.atualizado}` : ''}
+                                </div>
+                              </>
+                            ) : (
+                              v.status || '—'
+                            )}
+                          </td>
+                          <td className="px-3 py-3">{v.consultores || '—'}</td>
+                          <td className="px-3 py-3 min-w-[12rem]">
+                            {edita ? (
+                              <textarea
+                                className="w-full border border-transparent hover:border-gray-300 focus:border-gray-400 rounded-md px-2 py-1 text-sm resize-y"
+                                rows={2}
+                                defaultValue={obs(v)}
+                                placeholder="Adicionar observação"
+                                aria-label={`Observações da vaga ${v.id}`}
+                                onBlur={(e) => {
+                                  if (e.target.value !== obs(v)) salvar('obs', v.id, { text: e.target.value });
+                                }}
+                              />
+                            ) : out ? '—' : (
+                              <span className="whitespace-pre-wrap">{obs(v) || '—'}</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            {/^https:\/\/docs\.google\.com\//.test(v.link) ? (
+                              <a href={v.link} target="_blank" rel="noopener noreferrer" className="underline text-[#374c68]">
+                                Abrir ({v.id})
+                              </a>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
         </>
-      )}
-
-      {editando && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar" onClick={() => setEditando(null)} />
-          <form
-            onSubmit={salvar}
-            className="relative w-full max-w-lg rounded-xl bg-white p-6 shadow-xl space-y-4"
-          >
-            <h3 className="text-lg font-semibold text-[#374c68]">Condução — {editando.titulo}</h3>
-            <div className="grid grid-cols-2 gap-3">
-              <label className="text-sm space-y-1">
-                <span className="text-gray-600">Prioridade</span>
-                <select name="prioridade" defaultValue={editando.prioridade || ''} className={`${campo} w-full`}>
-                  <option value="">Sem prioridade</option>
-                  <option value="alta">Alta</option>
-                  <option value="media">Média</option>
-                  <option value="baixa">Baixa</option>
-                </select>
-              </label>
-              <label className="text-sm space-y-1">
-                <span className="text-gray-600">Status operacional</span>
-                <select
-                  name="status_operacional"
-                  defaultValue={editando.status_operacional}
-                  className={`${campo} w-full`}
-                >
-                  <option value="aberta">Aberta</option>
-                  <option value="kickoff">Kick-off</option>
-                  <option value="on_hold">On-hold</option>
-                </select>
-              </label>
-              <label className="text-sm space-y-1">
-                <span className="text-gray-600">Previsão de fechamento</span>
-                <input
-                  type="date"
-                  name="previsao_fechamento"
-                  defaultValue={editando.previsao_fechamento || ''}
-                  className={`${campo} w-full`}
-                />
-              </label>
-              <label className="text-sm space-y-1">
-                <span className="text-gray-600">Valor líquido</span>
-                <input
-                  name="valor_liquido"
-                  defaultValue={editando.valor_liquido || ''}
-                  className={`${campo} w-full`}
-                  inputMode="decimal"
-                />
-              </label>
-              <label className="text-sm space-y-1 col-span-2">
-                <span className="text-gray-600">Faturamento</span>
-                <select
-                  name="faturamento_status"
-                  defaultValue={editando.faturamento_status}
-                  className={`${campo} w-full`}
-                >
-                  <option value="pendente">Pendente</option>
-                  <option value="faturado">Faturado</option>
-                  <option value="nao_aplica">Não se aplica</option>
-                </select>
-              </label>
-              <label className="text-sm space-y-1 col-span-2">
-                <span className="text-gray-600">Observações</span>
-                <textarea
-                  name="observacoes"
-                  rows={3}
-                  defaultValue={editando.observacoes || ''}
-                  className={`${campo} w-full`}
-                />
-              </label>
-              <label className="col-span-2 flex items-center gap-2 text-sm text-gray-700">
-                <input type="checkbox" name="interna_ocean" defaultChecked={editando.interna_ocean} />
-                Marcar como vaga interna Ocean (sai do Equipe)
-              </label>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditando(null)} className="px-4 py-2 text-sm rounded-lg border">
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={salvando}
-                className="px-4 py-2 text-sm rounded-lg bg-[#374c68] text-white hover:bg-[#2c3d54] disabled:opacity-60"
-              >
-                {salvando ? 'Salvando…' : 'Salvar'}
-              </button>
-            </div>
-          </form>
-        </div>
       )}
     </EquipeLayout>
   );

@@ -216,7 +216,7 @@ export interface LoginResponse {
   papel: string;
 }
 
-const proposalHttp = axios.create({
+export const proposalHttp = axios.create({
   baseURL: API_BASE_URL,
   headers: { 'Content-Type': 'application/json' },
 });

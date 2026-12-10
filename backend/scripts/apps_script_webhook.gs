@@ -23,6 +23,7 @@ function doPost(e) {
     var d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var secret = PropertiesService.getScriptProperties().getProperty('WEBHOOK_SECRET');
     if (!secret || d.secret !== secret) return whResp_({ ok: false, error: 'secret inválido' });
+    if (d.tipo === 'ler') return whResp_(lerPainel_(d));
     if (d.tipo === 'lead') {
       if (!d.nome || !d.email || !d.empresa) return whResp_({ ok: false, error: 'nome, email e empresa são obrigatórios' });
       lock.waitLock(25000);
@@ -383,4 +384,52 @@ function whAcrescentar_(sh, row, colIdx, atual, valor) {
   partes.push(valor);
   sh.getRange(row, colIdx + 1).setValue(partes.join('; '));
   return true;
+}
+
+/* LEITURA DO PAINEL DO CONSULTOR (10/12/2026)
+ * {"tipo":"ler","secret":...,"abas":["Vagas",...]} devolve {ok, lidoEm, abas:{Nome:{colunas:[...], linhas:[[...]]}}}.
+ * Lê a aba inteira, pelo cabeçalho, como texto exibido (datas dd/mm/aaaa, valores como aparecem).
+ * Só as colunas listadas em PAINEL_COLUNAS saem daqui: salário, comissão e participação de consultor nunca.
+ * Não lê abas ocultas, abas que começam com "_" nem Mock_*.
+ */
+var PAINEL_COLUNAS = {
+  'Vagas': ['ID Vaga', 'Vaga', 'Empresa', 'Prioridade', 'Situação', 'Consultor 1', 'Consultor 2', 'Consultor 3', 'Consultor 4',
+            'Valor líquido', 'Status dos candidatos', 'Link da planilha da vaga', 'Observações', 'Atualizado em',
+            'Já emitido (líquido)', 'A receber (líquido)', 'Data de conclusão', 'Data de abertura', 'Tipo', 'ID Vaga Outplacement'],
+  'Cobranças': ['ID Vaga', 'Vaga', 'Empresa', 'Tipo', 'Valor líquido', 'Data aprovação', 'Situação da cobrança', 'Link da planilha da vaga'],
+  'Desempenho': ['Semana', 'Consultor', 'Área', 'Indicador', 'Meta', 'Realizado', 'Origem', 'Conferência', 'Observação'],
+  'Notas_Semana': ['Semana', 'Consultor', 'Prioridades da semana', 'Resultados da semana', 'Pontos de desenvolvimento'],
+  'Spec-send': ['ID Pessoa', 'Nome', 'Cargo', 'Empresa', 'Cargos anteriores', 'Resumo', 'Inglês', 'Outros idiomas', 'Mobilidade',
+                'Detalhes da mobilidade', 'Pret. salarial (mín)', 'Pret. salarial (máx)', 'Localização', 'Empresas target', 'Últimas empresas'],
+  'Outplacement': ['Assessorado', 'Última sessão', 'Próxima sessão', 'Resumo do andamento', 'Atualizado em']
+};
+
+function lerPainel_(d) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var pedidas = (d.abas && d.abas.length) ? d.abas : Object.keys(PAINEL_COLUNAS);
+  var abas = {};
+  for (var k = 0; k < pedidas.length; k++) {
+    var nome = String(pedidas[k]);
+    var permitidas = PAINEL_COLUNAS[nome];
+    if (!permitidas) return { ok: false, error: 'aba não permitida: ' + nome };
+    var sh = ss.getSheetByName(nome);
+    if (!sh || sh.isSheetHidden()) { abas[nome] = { colunas: permitidas, linhas: [] }; continue; }
+    var nl = sh.getLastRow(), nc = sh.getLastColumn();
+    if (nl < 1 || nc < 1) { abas[nome] = { colunas: permitidas, linhas: [] }; continue; }
+    var vals = sh.getRange(1, 1, nl, nc).getDisplayValues();
+    var head = vals[0].map(function (h) { return String(h).trim(); });
+    var idx = permitidas.map(function (c) { return head.indexOf(c); });
+    var linhas = [];
+    for (var i = 1; i < vals.length; i++) {
+      var r = vals[i], vazia = true, out = [];
+      for (var j = 0; j < idx.length; j++) {
+        var v = idx[j] < 0 ? '' : String(r[idx[j]]);
+        if (v.trim() !== '') vazia = false;
+        out.push(v);
+      }
+      if (!vazia) linhas.push(out);
+    }
+    abas[nome] = { colunas: permitidas, linhas: linhas };
+  }
+  return { ok: true, lidoEm: new Date().toISOString(), abas: abas };
 }

@@ -96,6 +96,8 @@ class Settings(BaseSettings):
     # sem URL as candidaturas ficam gravadas como pendentes de envio
     SHEETS_WEBHOOK_URL: str = os.getenv("SHEETS_WEBHOOK_URL", "")
     SHEETS_WEBHOOK_SECRET: str = os.getenv("SHEETS_WEBHOOK_SECRET", "")
+    # Leitura da Base de Dados pelo painel (mesmo Web App do webhook, "tipo": "ler"). Vazio = usa SHEETS_WEBHOOK_URL.
+    BASE_DADOS_URL: str = os.getenv("BASE_DADOS_URL", "")
 
     # Upload de documentos
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "/app/uploads")

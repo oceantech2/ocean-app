@@ -750,6 +750,24 @@ class VagaEquipe(Base):
     vaga = relationship("Vaga")
 
 
+class EquipePainelDoc(Base):
+    """Dados que só existem no painel (não estão na Base de Dados): obs, pri, prev, fat e ord.
+
+    Chave = ID da vaga da Base (V0020; cobranças seguintes V0020-p2), nunca o id do banco de vagas.
+    Mesma estrutura das coleções do artefato Ocean · Equipe, com quem e quando gravou.
+    """
+    __tablename__ = "equipe_painel_docs"
+    __table_args__ = (
+        CheckConstraint("colecao IN ('obs','pri','prev','fat','ord')", name="ck_equipe_painel_docs_colecao"),
+    )
+
+    colecao = Column(String(10), primary_key=True)
+    chave = Column(String(80), primary_key=True)
+    dados = Column(JSONB, nullable=False)
+    atualizado_em = Column(DateTime, nullable=True)
+    atualizado_por = Column(String(255), nullable=True)
+
+
 class EquipeSpecSend(Base):
     """Registro de envio de spec a cliente ligado a uma vaga."""
     __tablename__ = "equipe_spec_sends"
