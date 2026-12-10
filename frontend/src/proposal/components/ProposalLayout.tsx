@@ -192,11 +192,17 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
           onClick={() => setMenuAberto(false)}
           title={estreito ? 'Ocean · Consultant Panel' : undefined}
         >
-          <img src="/logo.png" alt="Ocean" className="h-9 w-auto shrink-0 brightness-0 invert" />
-          {!estreito && (
+          {estreito ? (
+            <img src="/favicon.png" alt="Ocean" className="h-8 w-8 shrink-0 object-contain brightness-0 invert" />
+          ) : (
             <div className="min-w-0 leading-tight">
-              <p className="proposal-display truncate text-sm font-semibold tracking-tight">Ocean</p>
-              <p className="truncate text-[11px] font-medium uppercase tracking-[0.14em] text-[#b8ddf8]">
+              <img
+                src="/site/img/ocean-logo-wordmark.png"
+                alt="Ocean Talent Solutions"
+                className="h-7 w-auto brightness-0 invert select-none"
+                draggable={false}
+              />
+              <p className="mt-1.5 truncate text-[11px] font-medium uppercase tracking-[0.14em] text-[#b8ddf8]">
                 Consultant Panel
               </p>
             </div>
@@ -215,7 +221,7 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
         )}
       </div>
 
-      <nav className={`flex flex-1 flex-col gap-1 overflow-y-auto py-5 ${estreito ? 'px-2' : 'px-3'}`}>
+      <nav className={`erp-nav-scroll flex flex-1 flex-col gap-1 overflow-y-auto py-5 ${estreito ? 'px-2' : 'px-3'}`}>
         {!estreito && (
           <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#b8ddf8]">Menu</p>
         )}

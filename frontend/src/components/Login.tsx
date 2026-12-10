@@ -66,33 +66,37 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center">
-      <div className="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md">
-        {/* Logo placeholder */}
+    <div className="min-h-screen bg-navy flex items-center justify-center px-4">
+      <div className="bg-white rounded-lg shadow-xl ring-1 ring-black/5 p-8 w-full max-w-md">
         <div className="text-center mb-8">
-          <img src="/logo.png" alt="Ocean Talent Solutions" className="h-20 w-auto mx-auto mb-4" />
-          <p className="text-gray-600 mt-2">Sistema de Gestão Financeira</p>
+          <img
+            src="/site/img/ocean-logo-wordmark.png"
+            alt="Ocean Talent Solutions"
+            className="h-10 w-auto mx-auto mb-5"
+          />
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-strong">Ocean ERP</p>
+          <h1 className="font-display text-2xl font-semibold text-navy mt-1">Gestão Financeira</h1>
         </div>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-gray-700 font-medium mb-2">Usuário</label>
+            <label className="block text-sm text-navy font-medium mb-2">Usuário</label>
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-4 py-2.5 text-sm border border-line rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-accent"
               placeholder="Seu usuário"
               required
             />
           </div>
 
           <div>
-            <label className="block text-gray-700 font-medium mb-2">Senha</label>
+            <label className="block text-sm text-navy font-medium mb-2">Senha</label>
             <CampoSenha
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full px-4 py-2.5 text-sm border border-line rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-accent"
               placeholder="Sua senha"
               required
             />
@@ -100,12 +104,12 @@ export default function Login() {
 
           {precisa2fa && (
             <div>
-              <label className="block text-gray-700 font-medium mb-2">Código de verificação (2FA)</label>
+              <label className="block text-sm text-navy font-medium mb-2">Código de verificação (2FA)</label>
               <input
                 type="text"
                 value={totpCode}
                 onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 tracking-widest font-mono"
+                className="w-full px-4 py-2.5 text-sm border border-line rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-accent tracking-widest font-mono"
                 placeholder="000000"
                 autoFocus
                 required
@@ -117,7 +121,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition"
+            className="w-full bg-accent text-white text-sm font-semibold py-2.5 rounded-md hover:bg-accent-strong disabled:bg-line transition-colors"
           >
             {loading ? 'Entrando...' : precisa2fa ? 'Verificar e entrar' : 'Entrar'}
           </button>

@@ -153,19 +153,123 @@ export default function Layout({ children }: LayoutProps) {
   const irParaAlerta = (ir: () => void) => { ir(); setAlertasAbertos(false); };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900 transition-colors">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 shadow-sm sticky top-0 z-50 shrink-0">
-        <div className="px-4 py-3 flex items-center justify-between gap-4">
-          <Link to="/dashboard" className="flex items-center shrink-0">
-            <img src="/logo.png" alt="Ocean Talent Solutions" className="h-16 w-auto" />
+    <div className="erp-shell flex h-screen overflow-hidden bg-surface dark:bg-gray-900 transition-colors">
+      {/* Sidebar */}
+        <aside
+        className={`${
+          sidebarCollapsed ? 'w-16' : 'w-64'
+        } bg-navy dark:bg-navy-night text-white shrink-0 flex flex-col transition-[width] duration-200 h-full`}
+      >
+        <div
+          className={`flex h-[72px] shrink-0 items-center border-b border-white/10 ${
+            sidebarCollapsed ? 'justify-center px-2' : 'px-5'
+          }`}
+        >
+          <Link to="/dashboard" className="flex items-center min-w-0" title="Ocean Talent Solutions">
+            {sidebarCollapsed ? (
+              <img src="/favicon.png" alt="Ocean" className="h-8 w-8 object-contain brightness-0 invert" />
+            ) : (
+              <img
+                src="/site/img/ocean-logo-wordmark.png"
+                alt="Ocean Talent Solutions"
+                className="h-8 w-auto brightness-0 invert select-none"
+                draggable={false}
+              />
+            )}
           </Link>
+        </div>
+
+          <nav className="erp-nav-scroll px-3 py-4 space-y-1 flex-1 overflow-y-auto">
+            {menuVisivel.map((item) => {
+              const ativo = location.pathname === item.path;
+              const count = getNotifCount(item.notifKey);
+              const Icon = getNavIcon(item.path);
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  title={sidebarCollapsed ? item.label : undefined}
+                  aria-label={sidebarCollapsed ? item.label : undefined}
+                  className={`relative flex items-center gap-3 rounded-md text-sm transition ${
+                    sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'
+                  } ${
+                    ativo
+                      ? 'bg-accent text-white font-medium shadow-sm'
+                      : 'text-white/75 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="relative flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
+                    {sidebarCollapsed && count > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 flex items-center justify-center text-[10px] font-bold bg-red-500 text-white rounded-full px-0.5">
+                        {count}
+                      </span>
+                    )}
+                  </span>
+                  {!sidebarCollapsed && (
+                    <>
+                      <span className="flex-1 truncate text-left text-sm">{item.label}</span>
+                      {count > 0 && (
+                        <span className="ml-1 min-w-[18px] h-[18px] flex items-center justify-center text-xs font-bold bg-red-500 text-white rounded-full px-1 shrink-0">
+                          {count}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </Link>
+              );
+            })}
+            {acessoProposal && (
+              <div className="pt-1 mt-1 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={abrirProposal}
+                  title={sidebarCollapsed ? 'Consultant Panel' : 'Abrir o Consultant Panel em nova aba'}
+                  aria-label={sidebarCollapsed ? 'Consultant Panel' : undefined}
+                  className={`w-full flex items-center gap-3 rounded-md text-sm transition text-white/75 hover:bg-white/10 hover:text-white ${
+                    sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
+                  }`}
+                >
+                  <ProposalIcon className="w-5 h-5 shrink-0" />
+                  {!sidebarCollapsed && <span className="flex-1 truncate text-left text-sm">Consultant Panel</span>}
+                </button>
+              </div>
+            )}
+          </nav>
+
+          <div className="p-2 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => toggleSidebarCollapsed(usuario)}
+              aria-expanded={!sidebarCollapsed}
+              aria-label={sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}
+              title={sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}
+              className={`w-full flex items-center gap-2 rounded-md text-sm text-white/70 hover:bg-white/10 hover:text-white transition ${
+                sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
+              }`}
+            >
+              {sidebarCollapsed ? (
+                <ChevronRightIcon className="w-5 h-5" />
+              ) : (
+                <>
+                  <ChevronLeftIcon className="w-5 h-5 shrink-0" />
+                  <span>Recolher</span>
+                </>
+              )}
+            </button>
+          </div>
+        </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Header */}
+      <header className="relative shrink-0 z-40 border-b border-line/60 bg-white dark:bg-gray-800 dark:border-gray-700">
+        <div className="px-6 h-[72px] flex items-center justify-between gap-4">
 
           {/* Busca global */}
           <div className="flex-1 max-w-md relative">
             <button
               onClick={() => setBuscaAberta(true)}
-              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition text-left"
+              className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-500 dark:text-gray-400 bg-surface dark:bg-gray-700 rounded-md hover:bg-tint dark:hover:bg-gray-600 transition text-left"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -301,98 +405,9 @@ export default function Layout({ children }: LayoutProps) {
         </Modal>
       )}
 
-      {/* Body */}
-      <div className="flex">
-        {/* Sidebar */}
-        <aside
-          className={`${
-            sidebarCollapsed ? 'w-16' : 'w-56'
-          } bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 shrink-0 flex flex-col transition-[width] duration-200 sticky top-[5.5rem] h-[calc(100vh-5.5rem)] self-start`}
-        >
-          <nav className="p-2 space-y-0.5 flex-1 overflow-y-auto">
-            {menuVisivel.map((item) => {
-              const ativo = location.pathname === item.path;
-              const count = getNotifCount(item.notifKey);
-              const Icon = getNavIcon(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  title={sidebarCollapsed ? item.label : undefined}
-                  aria-label={sidebarCollapsed ? item.label : undefined}
-                  className={`relative flex items-center gap-3 rounded-lg text-sm transition ${
-                    sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between px-3 py-2'
-                  } ${
-                    ativo
-                      ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 font-medium'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                  }`}
-                >
-                  <span className="relative flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" />
-                    {sidebarCollapsed && count > 0 && (
-                      <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 flex items-center justify-center text-[10px] font-bold bg-red-500 text-white rounded-full px-0.5">
-                        {count}
-                      </span>
-                    )}
-                  </span>
-                  {!sidebarCollapsed && (
-                    <>
-                      <span className="flex-1 truncate text-left text-sm">{item.label}</span>
-                      {count > 0 && (
-                        <span className="ml-1 min-w-[18px] h-[18px] flex items-center justify-center text-xs font-bold bg-red-500 text-white rounded-full px-1 shrink-0">
-                          {count}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </Link>
-              );
-            })}
-            {acessoProposal && (
-              <div className="pt-1 mt-1 border-t border-gray-200 dark:border-gray-700">
-                <button
-                  type="button"
-                  onClick={abrirProposal}
-                  title={sidebarCollapsed ? 'Consultant Panel' : 'Abrir o Consultant Panel em nova aba'}
-                  aria-label={sidebarCollapsed ? 'Consultant Panel' : undefined}
-                  className={`w-full flex items-center gap-3 rounded-lg text-sm transition text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 ${
-                    sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
-                  }`}
-                >
-                  <ProposalIcon className="w-5 h-5 shrink-0" />
-                  {!sidebarCollapsed && <span className="flex-1 truncate text-left text-sm">Consultant Panel</span>}
-                </button>
-              </div>
-            )}
-          </nav>
-
-          <div className="p-2 border-t border-gray-200 dark:border-gray-700">
-            <button
-              type="button"
-              onClick={() => toggleSidebarCollapsed(usuario)}
-              aria-expanded={!sidebarCollapsed}
-              aria-label={sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}
-              title={sidebarCollapsed ? 'Expandir menu' : 'Recolher menu'}
-              className={`w-full flex items-center gap-2 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition ${
-                sidebarCollapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2'
-              }`}
-            >
-              {sidebarCollapsed ? (
-                <ChevronRightIcon className="w-5 h-5" />
-              ) : (
-                <>
-                  <ChevronLeftIcon className="w-5 h-5 shrink-0" />
-                  <span>Recolher</span>
-                </>
-              )}
-            </button>
-          </div>
-        </aside>
-
         {/* Conteúdo */}
-        <main className="flex-1 p-6 min-w-0">
-          {children}
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="p-6 w-full min-w-0">{children}</div>
         </main>
       </div>
     </div>

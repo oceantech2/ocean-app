@@ -64,7 +64,7 @@ export default function Login() {
     <div className="proposal-login flex min-h-screen items-center justify-center bg-[#374c68] px-4">
       <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-xl ring-1 ring-black/5">
         <div className="mb-8 text-center">
-          <img src="/logo.png" alt="Ocean" className="mx-auto mb-4 h-14 w-auto" />
+          <img src="/site/img/ocean-logo-wordmark.png" alt="Ocean Talent Solutions" className="mx-auto mb-5 h-10 w-auto" />
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#2976b1]">Ocean Talent</p>
           <h1 className="proposal-display text-2xl font-semibold text-[#374c68]">
             Consultant Panel

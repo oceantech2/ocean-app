@@ -3,9 +3,8 @@
 @tailwind utilities;
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto',
+    'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -32,6 +31,17 @@ code {
     background: #fff !important;
     color: #000 !important;
     box-shadow: none !important;
+  }
+
+  /* Layouts de tela cheia (ERP e Consultant Panel) não podem clipar a impressão */
+  .erp-shell,
+  .proposal-shell,
+  .erp-shell > div,
+  .proposal-shell > div {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
   }
 
   /* Ocupa toda a largura da página; não clipa listagens com max-height na tela */
@@ -101,6 +111,22 @@ code {
   border-radius: 999px;
 }
 .nfs-grade-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Rolagem discreta para sidebars navy (ERP e Consultant Panel) */
+.erp-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+.erp-nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.erp-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+}
+.erp-nav-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
 
