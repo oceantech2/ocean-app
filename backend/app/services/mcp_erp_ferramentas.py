@@ -567,6 +567,91 @@ _CAMPOS_DH = {
 }
 
 
+def _publicar_noticia_linkedin(db: Session, user: dict, args: dict) -> dict:
+    _exigir_admin(user)
+    texto = _texto(args, "texto")
+    if not texto:
+        raise ErroArgumento("texto é obrigatório")
+
+    token = settings.LINKEDIN_ACCESS_TOKEN
+    org_id = settings.LINKEDIN_ORGANIZATION_ID
+    if not token or not org_id:
+        raise ErroArgumento(
+            "LINKEDIN_ACCESS_TOKEN e LINKEDIN_ORGANIZATION_ID não estão configurados no servidor"
+        )
+
+    import base64 as _b64
+    import httpx
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+        "LinkedIn-Version": "202504",
+    }
+    author = f"urn:li:organization:{org_id}"
+    image_urn: Optional[str] = None
+
+    imagem_url = _texto(args, "imagem_url")
+    imagem_base64 = _texto(args, "imagem_base64")
+
+    if imagem_url or imagem_base64:
+        reg = httpx.post(
+            "https://api.linkedin.com/rest/images?action=initializeUpload",
+            headers=headers,
+            json={"initializeUploadRequest": {"owner": author}},
+            timeout=30,
+        )
+        reg.raise_for_status()
+        upload_url: str = reg.json()["value"]["uploadUrl"]
+        image_urn = reg.json()["value"]["image"]
+
+        if imagem_base64:
+            img_bytes = _b64.b64decode(imagem_base64)
+        else:
+            dl = httpx.get(imagem_url, timeout=30, follow_redirects=True)
+            dl.raise_for_status()
+            img_bytes = dl.content
+
+        up = httpx.put(
+            upload_url,
+            content=img_bytes,
+            headers={"Authorization": f"Bearer {token}"},
+            timeout=60,
+        )
+        up.raise_for_status()
+
+    post_body: dict = {
+        "author": author,
+        "commentary": texto,
+        "visibility": "PUBLIC",
+        "distribution": {
+            "feedDistribution": "MAIN_FEED",
+            "targetEntities": [],
+            "thirdPartyDistributionChannels": [],
+        },
+        "lifecycleState": "PUBLISHED",
+        "isReshareDisabledByAuthor": False,
+    }
+    if image_urn:
+        post_body["content"] = {"media": {"altText": "Post Ocean", "id": image_urn}}
+
+    resp = httpx.post(
+        "https://api.linkedin.com/rest/posts",
+        headers=headers,
+        json=post_body,
+        timeout=30,
+    )
+    resp.raise_for_status()
+
+    return {
+        "publicado": True,
+        "post_id": resp.headers.get("x-restli-id", ""),
+        "texto_chars": len(texto),
+        "com_imagem": image_urn is not None,
+    }
+
+
 FERRAMENTAS = (
     Ferramenta("listar_nfs", "Listar NFs", "Lista contas a receber (NFs) com filtros de período/status.",
                _objeto({"mes": {"type": "integer"}, "ano": {"type": "integer"}, "status": {"type": "string"},
@@ -656,6 +741,27 @@ FERRAMENTAS = (
     Ferramenta("listar_movimentos_fluxo", "Movimentos de fluxo de caixa", "Lista movimentos do fluxo.",
                _objeto({"mes": {"type": "integer"}, "ano": {"type": "integer"}, "conta": {"type": "string"}}),
                _listar_movimentos_fluxo, True, "fluxo_caixa"),
+    Ferramenta(
+        "publicar_noticia_linkedin",
+        "Publicar notícia no LinkedIn",
+        (
+            "Publica um post de notícia na página da organização no LinkedIn. "
+            "Aceita o texto do post e, opcionalmente, uma imagem via URL pública (imagem_url) "
+            "ou base64 PNG (imagem_base64). "
+            "Exige LINKEDIN_ACCESS_TOKEN e LINKEDIN_ORGANIZATION_ID no servidor. Admin only."
+        ),
+        _objeto(
+            {
+                "texto": {"type": "string", "description": "Texto do post (máx. 3000 chars)"},
+                "imagem_url": {"type": "string", "description": "URL pública da imagem PNG (1080x1080)"},
+                "imagem_base64": {"type": "string", "description": "Imagem PNG em base64 (alternativa a imagem_url)"},
+            },
+            ("texto",),
+        ),
+        _publicar_noticia_linkedin,
+        False,
+        None,
+    ),
 )
 
 _POR_NOME = {f.nome: f for f in FERRAMENTAS}

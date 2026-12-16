@@ -112,6 +112,10 @@ class Settings(BaseSettings):
     # Redis (para cache)
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379")
 
+    # LinkedIn (publicação via MCP do ERP — feature 106)
+    LINKEDIN_ACCESS_TOKEN: str = os.getenv("LINKEDIN_ACCESS_TOKEN", "")
+    LINKEDIN_ORGANIZATION_ID: str = os.getenv("LINKEDIN_ORGANIZATION_ID", "")
+
     def cors_origins_list(self) -> List[str]:
         return parse_csv_list(self.CORS_ORIGINS, _DEFAULT_CORS)
 
