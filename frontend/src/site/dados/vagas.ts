@@ -1,7 +1,7 @@
 import type { Txt } from '../idioma';
 
 export type Area = 'financas' | 'tecnologia' | 'comercial' | 'rh' | 'operacoes';
-export type Nivel = 'gerencia' | 'diretoria' | 'vp' | 'c-level';
+export type Nivel = 'gerencia' | 'diretoria' | 'vp' | 'c-level' | 'especialista' | 'coordenacao';
 
 export const AREAS: Record<Area, Txt> = {
   financas: { pt: 'Finanças', en: 'Finance' },
@@ -12,6 +12,8 @@ export const AREAS: Record<Area, Txt> = {
 };
 
 export const NIVEIS: Record<Nivel, Txt> = {
+  especialista: { pt: 'Especialista', en: 'Specialist' },
+  coordenacao: { pt: 'Coordenação', en: 'Coordinator' },
   gerencia: { pt: 'Gerência', en: 'Manager' },
   diretoria: { pt: 'Diretoria', en: 'Director' },
   vp: { pt: 'VP', en: 'VP' },

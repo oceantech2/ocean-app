@@ -10,6 +10,8 @@ export const AREAS_VAGA: Record<AreaVaga, string> = {
 };
 
 export const NIVEIS_VAGA: Record<NivelVaga, string> = {
+  especialista: 'Especialista',
+  coordenacao: 'Coordenação',
   gerencia: 'Gerência',
   diretoria: 'Diretoria',
   vp: 'VP',

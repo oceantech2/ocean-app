@@ -18,7 +18,7 @@ AREAS = {
     "rh": "Recursos Humanos",
     "operacoes": "Operações",
 }
-NIVEIS = {"gerencia": "Gerência", "diretoria": "Diretoria", "vp": "VP", "c-level": "C-Level"}
+NIVEIS = {"especialista": "Especialista", "coordenacao": "Coordenação", "gerencia": "Gerência", "diretoria": "Diretoria", "vp": "VP", "c-level": "C-Level"}
 INGLES = {
     "basico": "Básico",
     "intermediario": "Intermediário",

@@ -302,6 +302,14 @@ export default function Detalhe() {
                 Copiar link
               </button>
               <a
+                href={`${montarLinkPreVisualizacao(proposta.codigo)}?imprimir=1`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={botao}
+              >
+                Baixar PDF
+              </a>
+              <a
                 href={montarLinkPreVisualizacao(proposta.codigo)}
                 target="_blank"
                 rel="noopener noreferrer"

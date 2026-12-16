@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useState } from 'react';
+import { Fragment, ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useProposalAuthStore } from '../store';
 
@@ -81,6 +81,13 @@ function IconExpandir({ className = 'w-5 h-5' }: IconProps) {
 }
 
 const LS_SIDEBAR = 'proposal_sidebar_colapsado';
+
+const EQUIPE_SUB = [
+  { to: '/equipe/portfolio', label: 'Portfolio' },
+  { to: '/equipe/faturamento', label: 'Faturamento' },
+  { to: '/equipe/spec-send', label: 'Spec-send' },
+  { to: '/equipe/desempenho', label: 'Desempenho' },
+] as const;
 
 const NAV = [
   {
@@ -236,9 +243,27 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
             <IconExpandir className="h-4 w-4" />
           </button>
         )}
-        {NAV.map(({ to, label, Icon, match }) =>
-          navItem(to, label, Icon, match(pathname), estreito),
-        )}
+        {NAV.map(({ to, label, Icon, match }) => (
+          <Fragment key={to}>
+            {navItem(to, label, Icon, match(pathname), estreito)}
+            {!estreito && to === '/equipe' && match(pathname) &&
+              EQUIPE_SUB.map((sub) => (
+                <NavLink
+                  key={sub.to}
+                  to={sub.to}
+                  className={({ isActive }) =>
+                    `flex items-center rounded-md py-2 pl-11 pr-3 text-sm transition-colors ${
+                      isActive
+                        ? 'bg-white/15 font-medium text-white'
+                        : 'text-white/60 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  {sub.label}
+                </NavLink>
+              ))}
+          </Fragment>
+        ))}
       </nav>
 
       <div className={`border-t border-white/10 py-4 ${estreito ? 'px-2' : 'px-3'}`}>

@@ -415,7 +415,7 @@ export async function excluirModeloProposta(id: number | string): Promise<void> 
 }
 
 export type AreaVaga = 'financas' | 'tecnologia' | 'comercial' | 'rh' | 'operacoes';
-export type NivelVaga = 'gerencia' | 'diretoria' | 'vp' | 'c-level';
+export type NivelVaga = 'gerencia' | 'diretoria' | 'vp' | 'c-level' | 'especialista' | 'coordenacao';
 export type StatusVaga = 'aberta' | 'encerrada';
 
 export interface VagaPayload {

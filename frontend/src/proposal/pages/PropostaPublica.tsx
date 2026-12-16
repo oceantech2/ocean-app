@@ -1,5 +1,5 @@
 import { ReactNode, Suspense, useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { componenteDoModelo } from '../modelos';
 import { idiomaDaProposta } from '../modelos/idioma';
@@ -53,6 +53,7 @@ function FaixaPreVisualizacao() {
 
 export default function PropostaPublica() {
   const { codigo = '' } = useParams();
+  const { search } = useLocation();
   const preVisualizacao = useProposalAuthStore((s) => s.isAuthenticated) && !ehHostCliente();
   const [dados, setDados] = useState<PropostaPublicaData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,6 +65,14 @@ export default function PropostaPublica() {
   const [aceite, setAceite] = useState(false);
   const [erros, setErros] = useState<{ nome?: string; email?: string; aceite?: string }>({});
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (!dados) return;
+    if (new URLSearchParams(search).get('imprimir') === '1') {
+      const t = setTimeout(() => window.print(), 400);
+      return () => clearTimeout(t);
+    }
+  }, [dados, search]);
 
   const carregar = useCallback(async (silencioso = false) => {
     if (!silencioso) setLoading(true);
