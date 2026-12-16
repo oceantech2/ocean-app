@@ -33,6 +33,18 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   return <Navigate to="/login" replace state={voltar ? { voltar } : undefined} />;
 }
 
+function AdminRoute({ children }: { children: ReactNode }) {
+  const isAuthenticated = useProposalAuthStore((s) => s.isAuthenticated);
+  const papel = useProposalAuthStore((s) => s.papel);
+  const { pathname, search } = useLocation();
+  if (!isAuthenticated) {
+    const voltar = pathname === '/' ? undefined : `${pathname}${search}`;
+    return <Navigate to="/login" replace state={voltar ? { voltar } : undefined} />;
+  }
+  if (papel !== 'admin') return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 function LoginRoute() {
   const isAuthenticated = useProposalAuthStore((s) => s.isAuthenticated);
   return isAuthenticated ? <Navigate to="/" replace /> : <Login />;
@@ -63,19 +75,19 @@ export default function App() {
         <Route path="/nova" element={<ProtectedRoute><Nova /></ProtectedRoute>} />
         <Route path="/propostas/:id" element={<ProtectedRoute><Detalhe /></ProtectedRoute>} />
         <Route path="/propostas/:id/editar" element={<ProtectedRoute><Editar /></ProtectedRoute>} />
-        <Route path="/modelos" element={<ProtectedRoute><Modelos /></ProtectedRoute>} />
-        <Route path="/modelos/novo" element={<ProtectedRoute><ModeloEditor /></ProtectedRoute>} />
-        <Route path="/modelos/:id" element={<ProtectedRoute><ModeloVer /></ProtectedRoute>} />
-        <Route path="/modelos/:id/editar" element={<ProtectedRoute><ModeloEditor /></ProtectedRoute>} />
+        <Route path="/modelos" element={<AdminRoute><Modelos /></AdminRoute>} />
+        <Route path="/modelos/novo" element={<AdminRoute><ModeloEditor /></AdminRoute>} />
+        <Route path="/modelos/:id" element={<AdminRoute><ModeloVer /></AdminRoute>} />
+        <Route path="/modelos/:id/editar" element={<AdminRoute><ModeloEditor /></AdminRoute>} />
         <Route path="/vagas" element={<ProtectedRoute><Vagas /></ProtectedRoute>} />
         <Route path="/vagas/nova" element={<ProtectedRoute><VagaEditor /></ProtectedRoute>} />
         <Route path="/vagas/:id" element={<ProtectedRoute><VagaDetalhe /></ProtectedRoute>} />
         <Route path="/vagas/:id/editar" element={<ProtectedRoute><VagaEditor /></ProtectedRoute>} />
-        <Route path="/equipe" element={<ProtectedRoute><Navigate to="/equipe/portfolio" replace /></ProtectedRoute>} />
-        <Route path="/equipe/portfolio" element={<ProtectedRoute><PortfolioEquipe /></ProtectedRoute>} />
-        <Route path="/equipe/faturamento" element={<ProtectedRoute><FaturamentoEquipe /></ProtectedRoute>} />
-        <Route path="/equipe/spec-send" element={<ProtectedRoute><SpecSendEquipe /></ProtectedRoute>} />
-        <Route path="/equipe/desempenho" element={<ProtectedRoute><DesempenhoEquipe /></ProtectedRoute>} />
+        <Route path="/equipe" element={<AdminRoute><Navigate to="/equipe/portfolio" replace /></AdminRoute>} />
+        <Route path="/equipe/portfolio" element={<AdminRoute><PortfolioEquipe /></AdminRoute>} />
+        <Route path="/equipe/faturamento" element={<AdminRoute><FaturamentoEquipe /></AdminRoute>} />
+        <Route path="/equipe/spec-send" element={<AdminRoute><SpecSendEquipe /></AdminRoute>} />
+        <Route path="/equipe/desempenho" element={<AdminRoute><DesempenhoEquipe /></AdminRoute>} />
         <Route path="/candidaturas/:id/curriculo" element={<ProtectedRoute><CurriculoAbrir /></ProtectedRoute>} />
         <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />
         <Route path="/conectar-claude" element={<ProtectedRoute><ConectarClaude /></ProtectedRoute>} />

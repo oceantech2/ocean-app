@@ -118,7 +118,8 @@ const NAV = [
 ] as const;
 
 export default function ProposalLayout({ children }: { children: ReactNode }) {
-  const { usuario, logout } = useProposalAuthStore();
+  const { usuario, logout, papel } = useProposalAuthStore();
+  const isAdmin = papel === 'admin';
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuAberto, setMenuAberto] = useState(false);
@@ -243,7 +244,10 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
             <IconExpandir className="h-4 w-4" />
           </button>
         )}
-        {NAV.map(({ to, label, Icon, match }) => (
+        {NAV.filter(({ to }) => {
+          if (to === '/modelos' || to === '/equipe') return isAdmin;
+          return true;
+        }).map(({ to, label, Icon, match }) => (
           <Fragment key={to}>
             {navItem(to, label, Icon, match(pathname), estreito)}
             {!estreito && to === '/equipe' && match(pathname) &&
