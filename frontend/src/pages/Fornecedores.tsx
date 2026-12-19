@@ -5,6 +5,8 @@ import { AcessoProposalFornecedor, Colaborador, LiberacaoProposalResultado, Stat
 import { urlConviteProposal } from '../utils/proposalUrl';
 import { useAuthStore } from '../store';
 import Pagination from '../components/Pagination';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import ImportCSV from '../components/ImportCSV';
 import DocumentosModal from '../components/DocumentosModal';
 import Modal from '../components/Modal';
@@ -95,6 +97,7 @@ export default function Fornecedores() {
   const [editando, setEditando] = useState<Colaborador | null>(null);
   const [form, setForm] = useState({ ...FORM_INICIAL });
   const [salvando, setSalvando] = useState(false);
+  const ordem = useOrdenacao();
   const [importAberto, setImportAberto] = useState(false);
   const [docsColaborador, setDocsColaborador] = useState<Colaborador | null>(null);
   const [obsAberta, setObsAberta] = useState<Colaborador | null>(null);
@@ -202,7 +205,14 @@ export default function Fornecedores() {
     if (busca && !c.nome.toLowerCase().includes(busca.toLowerCase()) && !(buscaDoc && doc.includes(buscaDoc)) && !(c.razao_social || '').toLowerCase().includes(busca.toLowerCase())) return false;
     return true;
   });
-  const paginados = filtrados.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
+  const filtradosOrdenados = ordem.ordenar(filtrados, (c, campo) => {
+    if (campo === 'documento') return c.cpf || c.documento;
+    if (campo === 'tipo_fornecedor') return labelTipo(c.tipo_fornecedor);
+    if (campo === 'ativo') return Number(c.ativo);
+    if (campo === 'consultant_panel') return STATUS_PROPOSAL[statusProposal(c)].rotulo;
+    return campoDe(c, campo);
+  });
+  const paginados = filtradosOrdenados.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
 
   const abrirCriar = () => { setEditando(null); setForm({ ...FORM_INICIAL }); setModalAberto(true); };
   const abrirEditar = (col: Colaborador) => {
@@ -526,9 +536,15 @@ export default function Fornecedores() {
                       />
                     </th>
                   )}
-                  {['Nome', 'Tipo', 'Documento', 'Telefone', 'Email', 'Salário', 'Status', ...(papel === 'admin' ? ['Consultant Panel'] : []), '', ''].map((h, i) => (
-                    <th key={i} className={`${TH_STICKY_CLASS} px-4 py-3 text-gray-600 dark:text-gray-300 font-medium ${h === 'Salário' ? 'text-right' : 'text-left'}`}>{h}</th>
+                  {([
+                    ['nome', 'Nome'], ['tipo_fornecedor', 'Tipo'], ['documento', 'Documento'], ['telefone', 'Telefone'],
+                    ['email', 'Email'], ['salario', 'Salário'], ['ativo', 'Status'],
+                    ...(papel === 'admin' ? [['consultant_panel', 'Consultant Panel']] : []),
+                  ] as [string, string][]).map(([campo, h]) => (
+                    <ThOrdenavel key={campo} campo={campo} ordem={ordem} className={`${TH_STICKY_CLASS} px-4 py-3 text-gray-600 dark:text-gray-300 font-medium ${campo === 'salario' ? 'text-right' : 'text-left'}`}>{h}</ThOrdenavel>
                   ))}
+                  <th className={`${TH_STICKY_CLASS} px-4 py-3`} />
+                  <th className={`${TH_STICKY_CLASS} px-4 py-3`} />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">

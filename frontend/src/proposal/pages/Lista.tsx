@@ -20,6 +20,8 @@ import { rotuloIdiomaMoeda } from '../modelos/idioma';
 import { useProposalAuthStore } from '../store';
 import { IconExcluir, IconExibir, IconLink } from '../../components/actionIcons';
 import Tooltip from '../../components/Tooltip';
+import ThOrdenavel from '../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../utils/ordenacao';
 import {
   copiarTexto,
   formatarData,
@@ -65,6 +67,7 @@ export default function Lista() {
   const [pageSize, setPageSize] = useState(100);
   const [loading, setLoading] = useState(true);
   const [excluindo, setExcluindo] = useState<number | null>(null);
+  const ordem = useOrdenacao();
 
   const temFiltro = Object.values(filtros).some((v) => v.trim() !== '');
 
@@ -243,18 +246,21 @@ export default function Lista() {
             <table className="w-full text-sm">
               <thead className="border-b border-[#e7e9ec] bg-[#f1f3f5] text-left text-[#6f6f6f]">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Empresa</th>
-                  <th className="px-4 py-3 font-medium">Divisão</th>
-                  <th className="px-4 py-3 font-medium">Projeto</th>
-                  <th className="px-4 py-3 font-medium">Data</th>
-                  <th className="px-4 py-3 font-medium">Validade</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Criado por</th>
+                  {[
+                    ['cliente_nome', 'Empresa'], ['modelo_nome', 'Divisão'], ['projeto_nome', 'Projeto'],
+                    ['data', 'Data'], ['validade', 'Validade'], ['status', 'Status'], ['criado_por_usuario', 'Criado por'],
+                  ].map(([c, h]) => (
+                    <ThOrdenavel key={c} campo={c} ordem={ordem} className="px-4 py-3 font-medium">{h}</ThOrdenavel>
+                  ))}
                   <th className="px-4 py-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e7e9ec]">
-                {itens.map((p) => (
+                {ordem.ordenar(itens, (p, c) => {
+                  if (c === 'data') return p.data_proposta || p.emitida_em;
+                  if (c === 'status') return STATUS_LABEL[p.status];
+                  return campoDe(p, c);
+                }).map((p) => (
                   <tr key={p.id} className="transition-colors hover:bg-[#eef2f6]/70">
                     <td className="px-4 py-3 font-medium text-[#263343] break-words">{p.cliente_nome}</td>
                     <td className="px-4 py-3 text-[#6f6f6f]">

@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import ProposalLayout from '../components/ProposalLayout';
 import { IconEditar, IconExcluir, IconExibir } from '../../components/actionIcons';
 import Tooltip from '../../components/Tooltip';
+import ThOrdenavel from '../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../utils/ordenacao';
 import { modelosDisponiveis } from '../modelos';
 import { rotuloIdiomaMoeda } from '../modelos/idioma';
 import { resumoProjetos } from '../modelos/formatoProposta';
@@ -33,6 +35,7 @@ export default function Modelos() {
   const [pageSize, setPageSize] = useState(100);
   const [loading, setLoading] = useState(true);
   const [excluindo, setExcluindo] = useState<number | null>(null);
+  const ordem = useOrdenacao();
 
   const temFiltro = divisao !== '' || nome.trim() !== '';
 
@@ -147,15 +150,17 @@ export default function Modelos() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-gray-600">
                 <tr>
-                  <th className="px-3 py-3 font-medium">Nome</th>
-                  <th className="px-3 py-3 font-medium">Divisão</th>
-                  <th className="px-3 py-3 font-medium">Projetos</th>
-                  <th className="px-3 py-3 font-medium">Validade</th>
+                  {[['nome', 'Nome'], ['divisao_nome', 'Divisão'], ['projetos', 'Projetos'], ['validade_dias', 'Validade']].map(([c, h]) => (
+                    <ThOrdenavel key={c} campo={c} ordem={ordem} className="px-3 py-3 font-medium">{h}</ThOrdenavel>
+                  ))}
                   <th className="px-3 py-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {itens.map((m) => (
+                {ordem.ordenar(itens, (m, c) => {
+                  if (c === 'projetos') return m.projetos[0]?.nome ?? '';
+                  return campoDe(m, c);
+                }).map((m) => (
                   <tr key={m.id} className="hover:bg-gray-50">
                     <td className="px-3 py-3 text-gray-900 break-words">
                       <Link to={`/modelos/${m.id}`} className="hover:underline">

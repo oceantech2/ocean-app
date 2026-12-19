@@ -7,6 +7,8 @@ import { comissaoNoRecorte } from '../utils/comissoesPeriodo';
 import { Bonus, Colaborador } from '../types';
 import { usePageFilters, useAuthStore } from '../store';
 import Pagination from '../components/Pagination';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import ImportCSV from '../components/ImportCSV';
 import { exportarCSV } from '../utils/export';
 import toast from 'react-hot-toast';
@@ -59,6 +61,7 @@ export default function BonusPage() {
   const [processando, setProcessando] = useState(false);
   const [statusLiberacao, setStatusLiberacao] = useState<StatusLiberacaoFiltro>('todos');
   const [acaoMassa, setAcaoMassa] = useState<'liberar' | 'pagar' | null>(null);
+  const ordem = useOrdenacao();
 
   const eBonus = aba === 'bonus';
   const rotulo = eBonus ? 'bônus' : 'comissão';
@@ -266,9 +269,25 @@ export default function BonusPage() {
   };
 
   const selecionadosCount = selecionados.size;
-  const colunasComissao = ['Mês/Ano', 'Atividade', 'Cliente / Posição', 'NF Ref.', 'Percentual', 'Valor', 'Liberado', 'Pago', ''];
-  const colunasBonus = ['Mês/Ano', 'Cliente / Posição', 'NF Ref.', 'Valor', 'Liberado', 'Pago', ''];
+  const colunasComissao: [string, string][] = [
+    ['mes_ano', 'Mês/Ano'], ['atividade', 'Atividade'], ['cliente', 'Cliente / Posição'], ['numero_nf', 'NF Ref.'],
+    ['percentual', 'Percentual'], ['valor_bonus', 'Valor'], ['liberado', 'Liberado'], ['pago', 'Pago'],
+  ];
+  const colunasBonus: [string, string][] = [
+    ['mes_ano', 'Mês/Ano'], ['cliente', 'Cliente / Posição'], ['numero_nf', 'NF Ref.'],
+    ['valor_bonus', 'Valor'], ['liberado', 'Liberado'], ['pago', 'Pago'],
+  ];
   const colunas = eBonus ? colunasBonus : colunasComissao;
+  const linhasOrdenadas = (lista: Bonus[]) => {
+    if (!ordem.campo) return [...lista].sort((a, b) => (a.ano !== b.ano ? a.ano - b.ano : a.mes - b.mes));
+    return ordem.ordenar(lista, (b, campo) => {
+      if (campo === 'mes_ano') return b.ano * 100 + b.mes;
+      if (campo === 'atividade') return atividadeBadges(b).map((a) => ATIVIDADE_LABEL[a] || a).join(', ');
+      if (campo === 'liberado') return b.liberado ? b.valor_bonus : 0;
+      if (campo === 'pago') return Number(b.pago);
+      return campoDe(b, campo);
+    });
+  };
   const idsExibidos = colsPaginados.flatMap(({ bonus: bList }) => bList.map((b) => b.id));
   const todosExibidosMarcados = idsExibidos.length > 0 && idsExibidos.every((id) => selecionados.has(id));
   const statusVazio = statusLiberacao === 'liberados'
@@ -427,13 +446,14 @@ export default function BonusPage() {
                       <thead className="border-b border-gray-200 dark:border-gray-600">
                         <tr>
                           {isAdmin && <th className={`${TH_STICKY_CLASS} px-3 py-2 w-8`} />}
-                          {colunas.map((h) => (
-                            <th key={h || 'acoes'} className={`${TH_STICKY_CLASS} px-3 py-2 text-gray-500 dark:text-gray-400 font-medium ${h === 'Percentual' || h === 'Valor' || h === 'Liberado' ? 'text-right' : 'text-left'}`}>{h}</th>
+                          {colunas.map(([campo, h]) => (
+                            <ThOrdenavel key={campo} campo={campo} ordem={ordem} className={`${TH_STICKY_CLASS} px-3 py-2 text-gray-500 dark:text-gray-400 font-medium ${campo === 'percentual' || campo === 'valor_bonus' || campo === 'liberado' ? 'text-right' : 'text-left'}`}>{h}</ThOrdenavel>
                           ))}
+                          <th className={`${TH_STICKY_CLASS} px-3 py-2`} />
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                        {bList.sort((a, b) => a.ano !== b.ano ? a.ano - b.ano : a.mes - b.mes).map((b) => (
+                        {linhasOrdenadas(bList).map((b) => (
                           <tr
                             key={b.id}
                             className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 ${b.nf_cancelada ? 'opacity-60' : ''}`}

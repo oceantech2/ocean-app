@@ -2,6 +2,8 @@ import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ProposalLayout from '../components/ProposalLayout';
+import ThOrdenavel from '../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../utils/ordenacao';
 import {
   baixarCurriculo,
   Candidatura,
@@ -87,6 +89,7 @@ export async function abrirCurriculo(
 
 function Candidaturas({ vaga, onAtualizar }: { vaga: Vaga; onAtualizar: () => void }) {
   const [itens, setItens] = useState<Candidatura[]>([]);
+  const ordem = useOrdenacao();
   const [loading, setLoading] = useState(true);
   const [recarga, setRecarga] = useState(0);
   const [reenviando, setReenviando] = useState(false);
@@ -155,15 +158,15 @@ function Candidaturas({ vaga, onAtualizar }: { vaga: Vaga; onAtualizar: () => vo
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-left text-gray-600">
               <tr>
-                <th className="px-3 py-2 font-medium">Candidato</th>
-                <th className="px-3 py-2 font-medium">Último cargo</th>
-                <th className="px-3 py-2 font-medium">Pretensão</th>
-                <th className="px-3 py-2 font-medium">Planilha</th>
+                <ThOrdenavel campo="nome" ordem={ordem} className="px-3 py-2 font-medium">Candidato</ThOrdenavel>
+                <ThOrdenavel campo="cargo_atual" ordem={ordem} className="px-3 py-2 font-medium">Último cargo</ThOrdenavel>
+                <ThOrdenavel campo="pretensao_min" ordem={ordem} className="px-3 py-2 font-medium">Pretensão</ThOrdenavel>
+                <ThOrdenavel campo="planilha_status" ordem={ordem} className="px-3 py-2 font-medium">Planilha</ThOrdenavel>
                 <th className="px-3 py-2 font-medium text-right">Currículo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {itens.map((c) => (
+              {ordem.ordenar(itens, (c, campo) => campoDe(c, campo)).map((c) => (
                 <Fragment key={c.id}>
                   <tr className="hover:bg-gray-50 align-top">
                     <td className="px-3 py-2 break-words">

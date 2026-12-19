@@ -5,6 +5,8 @@ import { UsuarioApp, UsuarioAppUpdatePayload } from '../types';
 import { useAuthStore } from '../store';
 import { PAGINAS_PERMISSOES, PAGINAS_VISIBILIDADE_UI, paginaVisivelGlobal } from '../utils/paginasCatalogo';
 import Modal from '../components/Modal';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import CampoSenha from '../components/CampoSenha';
 import toast from 'react-hot-toast';
 import { TABLE_SCROLL_CONTAINER_CLASS, TH_STICKY_CLASS } from '../utils/tableScroll';
@@ -38,6 +40,7 @@ export default function ConfiguracoesPage() {
   const paginasVisibilidadeStore = useAuthStore((s) => s.paginasVisibilidade);
   const setPaginasVisibilidade = useAuthStore((s) => s.setPaginasVisibilidade);
   const [usuarios, setUsuarios] = useState<UsuarioApp[]>([]);
+  const ordem = useOrdenacao();
   const [loading, setLoading] = useState(true);
   const [modalAberto, setModalAberto] = useState(false);
   const [editando, setEditando] = useState<UsuarioApp | null>(null);
@@ -241,13 +244,26 @@ export default function ConfiguracoesPage() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-gray-600">
               <tr>
-                {['Usuário', 'Papel', 'Ferramentas', 'Permissões de Menu', 'Status', ''].map((h) => (
-                  <th key={h} className={`${TH_STICKY_CLASS} text-left px-4 py-3 text-gray-600 dark:text-gray-300 font-medium`}>{h}</th>
+                {[
+                  ['usuario', 'Usuário'], ['papel', 'Papel'], ['ferramentas', 'Ferramentas'],
+                  ['menus', 'Permissões de Menu'], ['ativo', 'Status'],
+                ].map(([campo, h]) => (
+                  <ThOrdenavel key={campo} campo={campo} ordem={ordem} className={`${TH_STICKY_CLASS} text-left px-4 py-3 text-gray-600 dark:text-gray-300 font-medium`}>{h}</ThOrdenavel>
                 ))}
+                <th className={`${TH_STICKY_CLASS} px-4 py-3`} />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-              {usuarios.map((u) => {
+              {ordem.ordenar(usuarios, (u, campo) => {
+                if (campo === 'ferramentas') return FERRAMENTAS.filter((f) => u[f.key]).length;
+                if (campo === 'menus') {
+                  if (u.papel === 'admin') return MENUS.length + 1;
+                  const p = parsePerms(u.permissoes);
+                  return MENUS.filter((m) => p[m.key] && paginaVisivelGlobal(paginasVisibilidadeStore, m.key)).length;
+                }
+                if (campo === 'ativo') return Number(u.ativo);
+                return campoDe(u, campo);
+              }).map((u) => {
                 const perms = parsePerms(u.permissoes);
                 const menusAtivos = u.papel === 'admin'
                   ? MENUS.map((m) => m.label)
@@ -432,6 +448,7 @@ function parsePercentual(texto: string): number | null {
 
 function ImpostoPropostaSecao({ input }: { input: string }) {
   const [itens, setItens] = useState<ImpostoProposta[]>([]);
+  const ordem = useOrdenacao();
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [form, setForm] = useState(() => ({ ...mesAtualSP(), percentual: '' }));
@@ -518,13 +535,17 @@ function ImpostoPropostaSecao({ input }: { input: string }) {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 dark:bg-gray-700/50">
               <tr>
-                {['Mês', 'Imposto', 'Atualizado', ''].map((h) => (
-                  <th key={h} className="text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium">{h}</th>
+                {[['mes_ano', 'Mês'], ['percentual', 'Imposto'], ['atualizado_em', 'Atualizado']].map(([campo, h]) => (
+                  <ThOrdenavel key={campo} campo={campo} ordem={ordem} className="text-left px-4 py-2 text-gray-600 dark:text-gray-300 font-medium">{h}</ThOrdenavel>
                 ))}
+                <th className="px-4 py-2" />
               </tr>
             </thead>
             <tbody>
-              {itens.map((it) => (
+              {ordem.ordenar(itens, (it, campo) => {
+                if (campo === 'mes_ano') return it.ano * 100 + it.mes;
+                return campoDe(it, campo);
+              }).map((it) => (
                 <tr key={`${it.ano}-${it.mes}`} className="border-t border-gray-100 dark:border-gray-700">
                   <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{MESES[it.mes - 1]}/{it.ano}</td>
                   <td className="px-4 py-2 text-gray-900 dark:text-gray-100 font-medium">{fmtPercentual(it.percentual)}%</td>

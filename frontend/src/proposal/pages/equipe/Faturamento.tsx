@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import EquipeLayout from './EquipeLayout';
 import BarraBase from './BarraBase';
+import ThOrdenavel from '../../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../../utils/ordenacao';
 import { mensagemErro } from '../../services/proposalApi';
 import {
   brl,
@@ -24,6 +26,7 @@ export default function Faturamento() {
   const [atualizando, setAtualizando] = useState(false);
   const [mes, setMes] = useState('');
   const [cons, setCons] = useState('');
+  const ordem = useOrdenacao();
 
   const carregar = (atualizar = false) => {
     if (atualizar) setAtualizando(true);
@@ -120,21 +123,23 @@ export default function Faturamento() {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-left text-gray-600">
                     <tr>
-                      <th className="px-3 py-3 font-medium">Vaga</th>
-                      <th className="px-3 py-3 font-medium">Empresa</th>
-                      <th className="px-3 py-3 font-medium">Tipo</th>
-                      <th className="px-3 py-3 font-medium">Valor líquido</th>
-                      <th className="px-3 py-3 font-medium">Conclusão</th>
-                      <th className="px-3 py-3 font-medium">Aprovação</th>
-                      <th className="px-3 py-3 font-medium">Emissão</th>
-                      <th className="px-3 py-3 font-medium">Pagamento</th>
-                      <th className="px-3 py-3 font-medium">Consultores</th>
-                      <th className="px-3 py-3 font-medium">Observações</th>
+                      {[
+                        ['vaga_exib', 'Vaga'], ['empresa', 'Empresa'], ['tipo', 'Tipo'], ['valor', 'Valor líquido'],
+                        ['conclusao', 'Conclusão'], ['aprovacao', 'Aprovação'], ['emissao', 'Emissão'],
+                        ['pagamento', 'Pagamento'], ['consultores', 'Consultores'], ['obs', 'Observações'],
+                      ].map(([c, h]) => (
+                        <ThOrdenavel key={c} campo={c} ordem={ordem} className="px-3 py-3 font-medium">{h}</ThOrdenavel>
+                      ))}
                       <th className="px-3 py-3 font-medium">Planilha</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {linhas.map((r) => {
+                    {ordem.ordenar(linhas, (r, c) => {
+                      if (c === 'emissao') return painel?.fat[r.obs_id]?.em;
+                      if (c === 'pagamento') return painel?.fat[r.obs_id]?.pg;
+                      if (c === 'obs') return painel?.obs[r.obs_id]?.text;
+                      return campoDe(r, c);
+                    }).map((r) => {
                       const fat = painel?.fat[r.obs_id] || { em: '', pg: '' };
                       const obs = painel?.obs[r.obs_id]?.text || '';
                       const data_ = (f: 'em' | 'pg') =>

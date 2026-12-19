@@ -4,6 +4,8 @@ import { mensagemErro } from '../utils/erros';
 import { DH } from '../types';
 import { usePageFilters, useAuthStore } from '../store';
 import Pagination from '../components/Pagination';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import { exportarCSV } from '../utils/export';
 import ImportCSV from '../components/ImportCSV';
 import toast from 'react-hot-toast';
@@ -68,6 +70,7 @@ export default function DHPage() {
   const [importAberto, setImportAberto] = useState(false);
   const [form, setForm] = useState({ ...FORM_INICIAL, colaborador_preencheu: usuario || '' });
   const [salvando, setSalvando] = useState(false);
+  const ordem = useOrdenacao();
 
   useEffect(() => { carregarDHs(); setPagina(0); }, [dhMes, dhAno, dhColaborador]);
 
@@ -125,7 +128,13 @@ export default function DHPage() {
   };
 
   const colaboradoresUnicos = [...new Set(dhs.map((d) => d.colaborador_preencheu))];
-  const paginados = dhs.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
+  const dhsOrdenados = ordem.ordenar(dhs, (dh, campo) => {
+    if (campo === 'assunto') return dh.assunto || `${dh.empresa} — ${dh.posicao}`;
+    if (campo === 'tipo') return tipoLabel(dh.tipo_fechamento);
+    if (campo === 'enviado') return Number(dh.enviado_financeiro) + Number(dh.enviado_ceo);
+    return campoDe(dh, campo);
+  });
+  const paginados = dhsOrdenados.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
 
   const totalDhs = dhs.length;
   const totalRetainer = dhs.filter((d) => d.tipo_fechamento === 'retainer').length;
@@ -267,9 +276,13 @@ export default function DHPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-gray-200 dark:border-gray-600">
                 <tr>
-                  {['Assunto', 'Tipo', 'Preenchido por', 'Data', 'Enviado', ''].map((h) => (
-                    <th key={h} className={`${TH_STICKY_CLASS} text-left px-4 py-3 text-gray-600 dark:text-gray-300 font-medium`}>{h}</th>
+                  {[
+                    ['assunto', 'Assunto'], ['tipo', 'Tipo'], ['colaborador_preencheu', 'Preenchido por'],
+                    ['data_envio', 'Data'], ['enviado', 'Enviado'],
+                  ].map(([campo, h]) => (
+                    <ThOrdenavel key={campo} campo={campo} ordem={ordem} className={`${TH_STICKY_CLASS} text-left px-4 py-3 text-gray-600 dark:text-gray-300 font-medium`}>{h}</ThOrdenavel>
                   ))}
+                  <th className={`${TH_STICKY_CLASS} px-4 py-3`} />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ProposalLayout from '../components/ProposalLayout';
+import ThOrdenavel from '../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../utils/ordenacao';
 import { listarVagas, mensagemErro, StatusVaga, Vaga } from '../services/proposalApi';
 import { formatarData } from '../utils/propostaCalculo';
 import { AREAS_VAGA, NIVEIS_VAGA } from '../utils/vagas';
@@ -25,6 +27,7 @@ export default function Vagas() {
   const [buscaAplicada, setBuscaAplicada] = useState('');
   const [itens, setItens] = useState<Vaga[]>([]);
   const [loading, setLoading] = useState(true);
+  const ordem = useOrdenacao();
 
   useEffect(() => {
     const t = setTimeout(() => setBuscaAplicada(busca), 300);
@@ -95,15 +98,18 @@ export default function Vagas() {
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-left text-gray-600">
                 <tr>
-                  <th className="px-3 py-3 font-medium">Vaga</th>
-                  <th className="px-3 py-3 font-medium">Cliente</th>
-                  <th className="px-3 py-3 font-medium">Status</th>
-                  <th className="px-3 py-3 font-medium text-right">Candidaturas</th>
-                  <th className="px-3 py-3 font-medium">Criada por</th>
+                  <ThOrdenavel campo="titulo" ordem={ordem} className="px-3 py-3 font-medium">Vaga</ThOrdenavel>
+                  <ThOrdenavel campo="cliente" ordem={ordem} className="px-3 py-3 font-medium">Cliente</ThOrdenavel>
+                  <ThOrdenavel campo="status" ordem={ordem} className="px-3 py-3 font-medium">Status</ThOrdenavel>
+                  <ThOrdenavel campo="candidaturas_total" ordem={ordem} className="px-3 py-3 font-medium text-right">Candidaturas</ThOrdenavel>
+                  <ThOrdenavel campo="criada_por" ordem={ordem} className="px-3 py-3 font-medium">Criada por</ThOrdenavel>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {itens.map((v) => (
+                {ordem.ordenar(itens, (v, c) => {
+                  if (c === 'criada_por') return v.criado_por_usuario;
+                  return campoDe(v, c);
+                }).map((v) => (
                   <tr key={v.id} className="hover:bg-gray-50">
                     <td className="px-3 py-3 break-words">
                       <Link to={`/vagas/${v.id}`} className="font-medium text-gray-900 hover:underline">

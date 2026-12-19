@@ -4,6 +4,8 @@ import { useAuthStore } from '../store';
 import toast from 'react-hot-toast';
 import ActionButton from '../components/ActionButton';
 import Modal from '../components/Modal';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import { mensagemErro } from '../utils/erros';
 import { TABLE_SCROLL_CONTAINER_CLASS, TH_STICKY_CLASS } from '../utils/tableScroll';
 import { PAGE_HEADER_COMBINED_STICKY_CLASS } from '../utils/pageHeaderSticky';
@@ -49,6 +51,7 @@ export default function Patrimonio() {
   const [editando, setEditando] = useState<any>(null);
   const [form, setForm] = useState({ ...FORM_INICIAL });
   const [salvando, setSalvando] = useState(false);
+  const ordem = useOrdenacao();
 
   useEffect(() => {
     carregarDados();
@@ -240,18 +243,23 @@ export default function Patrimonio() {
           <table className="w-full text-sm">
             <thead className="border-b border-gray-200 dark:border-gray-600">
               <tr>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>Descrição</th>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>Tipo</th>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>Marca / Modelo</th>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>Nº Série</th>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>Colaborador</th>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-right text-gray-600 dark:text-gray-300 font-medium`}>Valor</th>
-                <th className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>Status</th>
+                {([
+                  ['descricao', 'Descrição', 'text-left'], ['tipo', 'Tipo', 'text-left'],
+                  ['marca_modelo', 'Marca / Modelo', 'text-left'], ['numero_serie', 'Nº Série', 'text-left'],
+                  ['colaborador_nome', 'Colaborador', 'text-left'], ['valor_aquisicao', 'Valor', 'text-right'],
+                  ['status', 'Status', 'text-left'],
+                ] as [string, string, string][]).map(([campo, h, alinhamento]) => (
+                  <ThOrdenavel key={campo} campo={campo} ordem={ordem} className={`${TH_STICKY_CLASS} px-4 py-3 ${alinhamento} text-gray-600 dark:text-gray-300 font-medium`}>{h}</ThOrdenavel>
+                ))}
                 <th className={`${TH_STICKY_CLASS} px-4 py-3`} />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-              {filtrado.map((item) => {
+              {ordem.ordenar(filtrado, (item, campo) => {
+                if (campo === 'marca_modelo') return [item.marca, item.modelo].filter(Boolean).join(' ');
+                if (campo === 'status') return statusInfo(item.status).label;
+                return campoDe(item, campo);
+              }).map((item) => {
                 const st = statusInfo(item.status);
                 return (
                   <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">

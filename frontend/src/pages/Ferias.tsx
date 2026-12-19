@@ -14,6 +14,8 @@ import {
 import { Ferias, Colaborador } from '../types';
 import { usePageFilters, useAuthStore, useNotifStore } from '../store';
 import Pagination from '../components/Pagination';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import ImportCSV from '../components/ImportCSV';
 import { exportarCSV } from '../utils/export';
 import toast from 'react-hot-toast';
@@ -60,6 +62,7 @@ export default function FeriasPage() {
   const [editando, setEditando] = useState<Ferias | null>(null);
   const [form, setForm] = useState({ ...FORM_INICIAL });
   const [salvando, setSalvando] = useState(false);
+  const ordem = useOrdenacao();
 
   const nomeFornecedor = (id: number) =>
     fornecedores.find((c) => c.id === id)?.nome ?? `ID ${id}`;
@@ -137,7 +140,13 @@ export default function FeriasPage() {
 
   const feriasComAviso = useMemo(() => pendenciasUnicas(ferias), [ferias]);
 
-  const paginados = ferias.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
+  const feriasOrdenadas = ordem.ordenar(ferias, (f, campo) => {
+    if (campo === 'fornecedor') return nomeFornecedor(f.colaborador_id);
+    if (campo === 'periodo') return f.data_inicio || f.data_fim;
+    if (campo === 'status') return Number(f.aprovado);
+    return campoDe(f, campo);
+  });
+  const paginados = feriasOrdenadas.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
   const mostrarFornecedor = feriasColaboradorId === '' || feriasColaboradorId === undefined;
 
   const abrirCriar = () => {
@@ -262,13 +271,12 @@ export default function FeriasPage() {
   );
 
   const INPUT = 'w-full border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-3 py-2 text-sm';
-  const cabecalhos = [
-    ...(mostrarFornecedor ? ['Fornecedor'] : []),
-    'Ano',
-    'Tirados',
-    'Período',
-    'Status',
-    '',
+  const cabecalhos: [string, string][] = [
+    ...(mostrarFornecedor ? [['fornecedor', 'Fornecedor'] as [string, string]] : []),
+    ['ano', 'Ano'],
+    ['dias_tirados', 'Tirados'],
+    ['periodo', 'Período'],
+    ['status', 'Status'],
   ];
 
   return (
@@ -360,14 +368,17 @@ export default function FeriasPage() {
             <table className="w-full text-sm">
               <thead className="border-b border-gray-200 dark:border-gray-600">
                 <tr>
-                  {cabecalhos.map((h) => (
-                    <th
-                      key={h || 'acoes'}
-                      className={`${TH_STICKY_CLASS} px-4 py-3 text-gray-600 dark:text-gray-300 font-medium ${h === 'Tirados' ? 'text-right' : 'text-left'}`}
+                  {cabecalhos.map(([campo, h]) => (
+                    <ThOrdenavel
+                      key={campo}
+                      campo={campo}
+                      ordem={ordem}
+                      className={`${TH_STICKY_CLASS} px-4 py-3 text-gray-600 dark:text-gray-300 font-medium ${campo === 'dias_tirados' ? 'text-right' : 'text-left'}`}
                     >
                       {h}
-                    </th>
+                    </ThOrdenavel>
                   ))}
+                  <th className={`${TH_STICKY_CLASS} px-4 py-3`} />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">

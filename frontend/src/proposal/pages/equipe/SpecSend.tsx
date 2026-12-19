@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import EquipeLayout from './EquipeLayout';
 import BarraBase from './BarraBase';
+import ThOrdenavel from '../../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../../utils/ordenacao';
 import { mensagemErro } from '../../services/proposalApi';
 import { brl, normTxt, obterSpecSendBase, SpecSendBase, SpecSendPagina } from '../../services/baseApi';
 
@@ -28,7 +30,7 @@ export default function SpecSend() {
   const [loading, setLoading] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [q, setQ] = useState('');
-  const [ordem, setOrdem] = useState<{ key: 'nome' | 'ideal'; dir: 1 | -1 }>({ key: 'nome', dir: 1 });
+  const ordem = useOrdenacao({ campo: 'nome' });
 
   const carregar = (atualizar = false) => {
     if (atualizar) setAtualizando(true);
@@ -44,16 +46,16 @@ export default function SpecSend() {
 
   const todos = data?.linhas || [];
   const t = normTxt(q);
-  const lista = todos
-    .filter((r) => !t || normTxt([r.nome, r.cargo, r.empresa, r.ultimas.join(' '), r.target.join(' '), r.resumo].join(' ')).includes(t))
-    .slice()
-    .sort((a, b) => {
-      const c = ordem.key === 'ideal' ? (a.max ?? -1) - (b.max ?? -1) : a.nome.localeCompare(b.nome, 'pt-BR');
-      return (c || a.nome.localeCompare(b.nome, 'pt-BR')) * ordem.dir;
-    });
-  const alternar = (key: 'nome' | 'ideal') =>
-    setOrdem((o) => (o.key === key ? { key, dir: (o.dir * -1) as 1 | -1 } : { key, dir: key === 'ideal' ? -1 : 1 }));
-  const seta = (key: string) => (ordem.key === key ? (ordem.dir === 1 ? ' ▲' : ' ▼') : ' ⇅');
+  const lista = ordem.ordenar(
+    todos.filter((r) => !t || normTxt([r.nome, r.cargo, r.empresa, r.ultimas.join(' '), r.target.join(' '), r.resumo].join(' ')).includes(t)),
+    (r, campo) => {
+      if (campo === 'ultimas') return r.ultimas.join(', ');
+      if (campo === 'target') return r.target.join(', ');
+      if (campo === 'ingles') return r.ingles;
+      if (campo === 'ideal') return r.max;
+      return campoDe(r, campo);
+    },
+  );
 
   return (
     <EquipeLayout>
@@ -97,13 +99,13 @@ export default function SpecSend() {
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-left text-gray-600">
                     <tr>
-                      <th className="px-3 py-3 font-medium cursor-pointer" onClick={() => alternar('nome')}>Candidato{seta('nome')}</th>
-                      <th className="px-3 py-3 font-medium">3 últimas empresas</th>
-                      <th className="px-3 py-3 font-medium">Empresas target</th>
-                      <th className="px-3 py-3 font-medium">Resumo</th>
-                      <th className="px-3 py-3 font-medium">Idiomas</th>
-                      <th className="px-3 py-3 font-medium">Mobilidade</th>
-                      <th className="px-3 py-3 font-medium cursor-pointer" onClick={() => alternar('ideal')}>Pretensão (mín – ideal){seta('ideal')}</th>
+                      {[
+                        ['nome', 'Candidato'], ['ultimas', '3 últimas empresas'], ['target', 'Empresas target'],
+                        ['resumo', 'Resumo'], ['ingles', 'Idiomas'], ['mobilidade', 'Mobilidade'],
+                        ['ideal', 'Pretensão (mín – ideal)'],
+                      ].map(([c, h]) => (
+                        <ThOrdenavel key={c} campo={c} ordem={ordem} className="px-3 py-3 font-medium">{h}</ThOrdenavel>
+                      ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import EquipeLayout from './EquipeLayout';
 import BarraBase from './BarraBase';
+import ThOrdenavel from '../../../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../../../utils/ordenacao';
 import { mensagemErro } from '../../services/proposalApi';
 import {
   brl,
@@ -41,6 +43,7 @@ export default function Portfolio() {
   const [q, setQ] = useState('');
   const [tipo, setTipo] = useState('');
   const [prevSel, setPrevSel] = useState(mesKey(new Date().getMonth()));
+  const ordCol = useOrdenacao();
 
   const carregar = (atualizar = false) => {
     if (atualizar) setAtualizando(true);
@@ -172,20 +175,23 @@ export default function Portfolio() {
                   <thead className="bg-gray-50 text-left text-gray-600">
                     <tr>
                       {pode && <th className="px-2 py-3" aria-label="Mover" />}
-                      <th className="px-3 py-3 font-medium">Vaga</th>
-                      <th className="px-3 py-3 font-medium">Empresa</th>
-                      <th className="px-3 py-3 font-medium">Abertura</th>
-                      <th className="px-3 py-3 font-medium">Prioridade</th>
-                      <th className="px-3 py-3 font-medium">Valor líquido (a receber)</th>
-                      <th className="px-3 py-3 font-medium">Previsão de fechamento</th>
-                      <th className="px-3 py-3 font-medium">Status dos candidatos</th>
-                      <th className="px-3 py-3 font-medium">Consultores</th>
-                      <th className="px-3 py-3 font-medium">Observações</th>
+                      {[
+                        ['vaga_exib', 'Vaga'], ['empresa', 'Empresa'], ['abertura', 'Abertura'], ['prioridade', 'Prioridade'],
+                        ['valor_liquido', 'Valor líquido (a receber)'], ['previsao', 'Previsão de fechamento'],
+                        ['status', 'Status dos candidatos'], ['consultores', 'Consultores'], ['obs', 'Observações'],
+                      ].map(([c, h]) => (
+                        <ThOrdenavel key={c} campo={c} ordem={ordCol} className="px-3 py-3 font-medium">{h}</ThOrdenavel>
+                      ))}
                       <th className="px-3 py-3 font-medium">Planilha</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {lista.map((v) => {
+                    {ordCol.ordenar(lista, (v, c) => {
+                      if (c === 'prioridade') return pri(v);
+                      if (c === 'previsao') return prev(v);
+                      if (c === 'obs') return obs(v);
+                      return campoDe(v, c);
+                    }).map((v) => {
                       const out = v.tipo === 'Outplacement';
                       const edita = pode && !out;
                       return (

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { auditoriaService } from '../services/api';
 import { useAuthStore } from '../store';
 import Pagination from '../components/Pagination';
+import ThOrdenavel from '../components/ThOrdenavel';
+import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import toast from 'react-hot-toast';
 import { TABLE_SCROLL_CONTAINER_CLASS, TH_STICKY_CLASS } from '../utils/tableScroll';
 import { PAGE_TITLE_STICKY_CLASS, PAGE_FILTERS_STICKY_CLASS } from '../utils/pageHeaderSticky';
@@ -40,6 +42,7 @@ export default function Auditoria() {
   const [itensPorPagina, setItensPorPagina] = useState(100);
   const [filtroEntidade, setFiltroEntidade] = useState('');
   const [filtroAcao, setFiltroAcao] = useState('');
+  const ordem = useOrdenacao();
 
   useEffect(() => { carregar(); }, [pagina, itensPorPagina, filtroEntidade, filtroAcao]);
 
@@ -132,13 +135,20 @@ export default function Auditoria() {
             <table className="w-full text-sm">
               <thead className="border-b border-gray-200 dark:border-gray-600">
                 <tr>
-                  {['Data/Hora', 'Usuário', 'Ação', 'Entidade', 'Detalhes'].map((h) => (
-                    <th key={h} className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>{h}</th>
+                  {[
+                    ['criado_em', 'Data/Hora'], ['usuario', 'Usuário'], ['acao', 'Ação'],
+                    ['entidade', 'Entidade'], ['descricao', 'Detalhes'],
+                  ].map(([campo, h]) => (
+                    <ThOrdenavel key={campo} campo={campo} ordem={ordem} className={`${TH_STICKY_CLASS} px-4 py-3 text-left text-gray-600 dark:text-gray-300 font-medium`}>{h}</ThOrdenavel>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {logs.map((l) => (
+                {ordem.ordenar(logs, (l, campo) => {
+                  if (campo === 'criado_em') return l.criado_em ? new Date(l.criado_em).getTime() : null;
+                  if (campo === 'entidade') return `${rotuloEntidade(l.entidade)} ${String(l.entidade_id ?? '').padStart(8, '0')}`;
+                  return campoDe(l, campo);
+                }).map((l) => (
                   <tr key={l.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
                     <td className="px-4 py-3 text-gray-500 dark:text-gray-400 whitespace-nowrap">{fmtData(l.criado_em)}</td>
                     <td className="px-4 py-3 font-medium text-gray-800 dark:text-gray-200">{l.usuario}</td>
