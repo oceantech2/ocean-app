@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 from app.api.routes import bonus, colaboradores, contas, dh, ferias, fluxo_movimentos, nfs, relatorios
 from app.config import settings
 from app.schemas import (
-    BonusCreate,
     BonusUpdate,
     ColaboradorCreate,
     ColaboradorUpdate,
@@ -54,6 +53,7 @@ class Ferramenta:
     funcao: Callable[[Session, dict, dict], Any]
     somente_leitura: bool
     pagina: Optional[str] = None
+    destrutiva: bool = False
 
     def descrever(self) -> dict:
         return {
@@ -64,7 +64,7 @@ class Ferramenta:
             "annotations": {
                 "title": self.titulo,
                 "readOnlyHint": self.somente_leitura,
-                "destructiveHint": False,
+                "destructiveHint": self.destrutiva,
                 "openWorldHint": False,
             },
         }
@@ -357,12 +357,11 @@ def _ver_bonus(db: Session, user: dict, args: dict) -> dict:
     return _com_link(dados, "/bonus")
 
 
-def _criar_bonus(db: Session, user: dict, args: dict) -> dict:
+def _excluir_comissao_sem_nf(db: Session, user: dict, args: dict) -> dict:
     _exigir_admin(user)
-    payload = _modelo(BonusCreate, {k: v for k, v in args.items() if k != "id"})
-    item = bonus.criar_bonus(bonus=payload, db=db, current_user=user["usuario"])
-    dados = item.model_dump(mode="json") if hasattr(item, "model_dump") else dict(item)
-    return _com_link(dados, "/bonus")
+    bid = _inteiro(args, "id", obrigatorio=True)
+    bonus.excluir_bonus_sem_nf(bonus_id=bid, db=db, current_user=user["usuario"])
+    return {"excluido": True, "id": bid}
 
 
 def _editar_bonus(db: Session, user: dict, args: dict) -> dict:
@@ -532,6 +531,31 @@ _CAMPOS_NF = {
     "data_pagamento": {"type": "string", "format": "date"},
     "tipo": {"type": "string", "description": "retainer | sucesso | parcelamento"},
     "caixa": {"type": "string"},
+    "comissoes": {
+        "type": "array",
+        "description": (
+            "Lista COMPLETA de comissões da conta (é assim que a comissão fica vinculada à NF). Linha sem `id` cria; "
+            "com `id` altera (mês, fornecedor, atividades, percentual); linha não liberada omitida é removida; "
+            "linhas liberadas permanecem. Omita o campo para não mexer nas comissões."
+        ),
+        "items": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "integer", "description": "id da comissão já ligada a esta NF"},
+                "colaborador_id": {"type": "integer"},
+                "mes": {"type": "integer", "minimum": 1, "maximum": 12},
+                "ano": {"type": "integer"},
+                "atividades": {
+                    "type": "array",
+                    "items": {"type": "string", "enum": ["lead", "venda", "conducao", "placement"]},
+                    "minItems": 1,
+                },
+                "percentual": {"type": "number", "exclusiveMinimum": 0},
+            },
+            "required": ["colaborador_id", "mes", "ano", "atividades", "percentual"],
+            "additionalProperties": False,
+        },
+    },
 }
 
 _CAMPOS_FORN = {
@@ -547,16 +571,11 @@ _CAMPOS_FORN = {
 }
 
 _CAMPOS_BONUS = {
-    "colaborador_id": _ID,
-    "mes": {"type": "integer", "minimum": 1, "maximum": 12},
-    "ano": {"type": "integer"},
-    "etapa": {"type": "string"},
     "percentual": {"type": "number"},
     "valor_bonus": {"type": "number"},
     "cliente": {"type": "string"},
     "posicao": {"type": "string"},
     "numero_nf": {"type": "string"},
-    "tipo": _enum(("comissao", "bonus"), "Tipo"),
 }
 
 _CAMPOS_DH = {
@@ -693,11 +712,14 @@ FERRAMENTAS = (
                _listar_bonus, True, "bonus"),
     Ferramenta("ver_bonus", "Ver bônus", "Detalhe de um bônus/comissão.",
                _objeto({"id": _ID}, ("id",)), _ver_bonus, True, "bonus"),
-    Ferramenta("criar_bonus", "Criar bônus", "Cria bônus/comissão (admin).",
-               _objeto(_CAMPOS_BONUS, ("colaborador_id", "mes", "ano", "etapa", "percentual", "valor_bonus")),
-               _criar_bonus, False, "bonus"),
-    Ferramenta("editar_bonus", "Editar bônus", "Altera campos informados (admin).",
+    Ferramenta("editar_bonus", "Editar bônus",
+               "Altera percentual, valor e textos de uma linha (admin). Não cria comissões nem muda mês/fornecedor/"
+               "atividades: isso é feito na Conta a receber (editar_nf/criar_nf com `comissoes`).",
                _objeto({"id": _ID, **_CAMPOS_BONUS}, ("id",)), _editar_bonus, False, "bonus"),
+    Ferramenta("excluir_comissao_sem_nf", "Excluir comissão sem conta a receber",
+               "Exclui definitivamente uma linha de comissão SEM Conta a receber (nf_id vazio) e ainda não liberada "
+               "nem paga (admin). Linhas vinculadas a uma NF não podem ser excluídas aqui: ajuste `comissoes` na NF.",
+               _objeto({"id": _ID}, ("id",)), _excluir_comissao_sem_nf, False, "bonus", True),
     Ferramenta("listar_ferias", "Listar férias", "Lista registros de férias.",
                _objeto({"colaborador_id": _ID, "ano": {"type": "integer"}, "aprovado": {"type": "boolean"},
                         "pagina": {"type": "integer", "minimum": 1}}),

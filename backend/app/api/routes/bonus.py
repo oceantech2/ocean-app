@@ -193,3 +193,25 @@ def atualizar_bonus(
     db.refresh(db_bonus)
     return BonusResponse(**serializar_bonus(db_bonus))
 
+
+@router.delete("/{bonus_id}", status_code=status.HTTP_204_NO_CONTENT)
+def excluir_bonus_sem_nf(
+    bonus_id: int,
+    db: Session = Depends(get_db),
+    current_user: str = Depends(require_admin),
+):
+    """Exclui linha sem Conta a receber (órfã). Linhas vinculadas são geridas pela conta."""
+    db_bonus = db.query(Bonus).filter(Bonus.id == bonus_id).first()
+    if not db_bonus:
+        raise HTTPException(status_code=404, detail="Comissão não encontrada")
+    if db_bonus.nf_id is not None:
+        raise HTTPException(status_code=422, detail="Comissão vinculada a uma Conta a receber: altere pela conta")
+    if db_bonus.liberado or db_bonus.pago:
+        raise HTTPException(status_code=422, detail="Comissão já liberada ou paga não pode ser excluída")
+    registrar_auditoria(
+        db, current_user, "deletar", "Bonus", db_bonus.id,
+        f"Sem NF — fornecedor {db_bonus.colaborador_id} — {db_bonus.mes:02d}/{db_bonus.ano} — R$ {db_bonus.valor_bonus:,.2f}",
+    )
+    db.delete(db_bonus)
+    db.commit()
+

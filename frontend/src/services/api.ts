@@ -422,6 +422,9 @@ export const bonusService = {
   atualizar: (id: number, dados: any) =>
     api.put(`/bonus/${id}`, dados),
 
+  excluir: (id: number) =>
+    api.delete(`/bonus/${id}`),
+
   liberar: (id: number) =>
     api.post(`/bonus/${id}/liberar`),
 

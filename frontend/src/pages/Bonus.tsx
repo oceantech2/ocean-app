@@ -173,6 +173,17 @@ export default function BonusPage() {
     navigate(`/nfs?edit=${b.nf_id}`);
   };
 
+  const excluirSemNf = async (b: Bonus) => {
+    if (!confirm(`Excluir ${rotulo} de ${fmt(b.valor_bonus)} sem Conta a receber associada? Esta ação não pode ser desfeita.`)) return;
+    try {
+      await bonusService.excluir(b.id);
+      toast.success(eBonus ? 'Bônus excluído' : 'Comissão excluída');
+      carregarBonus();
+    } catch (e: any) {
+      toast.error(mensagemErro(e, 'Erro ao excluir'));
+    }
+  };
+
   const liberar = async (b: Bonus) => {
     if (!confirm(`Liberar ${rotulo} de ${fmt(b.valor_bonus)}?`)) return;
     try {
@@ -477,6 +488,9 @@ export default function BonusPage() {
                                     <ActionButton variant="fluxo" context="row" label="Pagar" onClick={() => pagar(b)} />
                                   )}
                                   <ActionButton variant="editar" context="row" label="Editar" onClick={() => editar(b)} />
+                                  {!b.nf_id && !b.liberado && !b.pago && (
+                                    <ActionButton variant="excluir" context="row" label="Excluir" onClick={() => excluirSemNf(b)} />
+                                  )}
                                 </div>
                               )}
                             </td>
