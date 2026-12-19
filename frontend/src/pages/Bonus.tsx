@@ -77,7 +77,8 @@ export default function BonusPage() {
 
   const carregarColaboradores = async () => {
     try {
-      const res = await colaboradoresService.listar(0, 500, true);
+      // Inclui inativos: bônus e comissões de fornecedor inativado continuam aparecendo
+      const res = await colaboradoresService.listar(0, 500);
       setColaboradores(res.data);
     } catch { /* ignore */ }
   };
@@ -318,7 +319,7 @@ export default function BonusPage() {
           <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Fornecedor</label>
           <select className={SELECT} value={bonusColaboradorId} onChange={(e) => setBonusFilters(e.target.value === '' ? '' : parseInt(e.target.value), bonusAno)}>
             <option value="">Todos</option>
-            {colaboradores.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            {colaboradores.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.ativo ? '' : ' (inativo)'}</option>)}
           </select>
         </div>
         <div>

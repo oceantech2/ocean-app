@@ -277,7 +277,8 @@ export default function NFs() {
 
   useEffect(() => {
     contasCorrentesService.listar(true).then((res) => setContasCorrentes(res.data || [])).catch(() => setContasCorrentes([]));
-    colaboradoresService.listar(0, 500, true).then((res) => setFornecedores(res.data || [])).catch(() => setFornecedores([]));
+    // Inclui inativos: bônus e comissões continuam podendo usar fornecedor inativado
+    colaboradoresService.listar(0, 500).then((res) => setFornecedores(res.data || [])).catch(() => setFornecedores([]));
   }, []);
 
   useEffect(() => {
@@ -564,6 +565,7 @@ export default function NFs() {
         return;
       }
       const recebido = form.pagamento_estado === 'recebido';
+      const criarCancelada = form.pagamento_estado === 'cancelada';
       if (recebido && !form.data_pagamento) {
         toast.error(MSG_DATA_PAGAMENTO);
         return;
@@ -588,6 +590,7 @@ export default function NFs() {
           tipo: form.tipo,
           data_pagamento: recebido ? form.data_pagamento : null,
           caixa: form.caixa || codigoSlot1(contasCorrentes),
+          ...(criarCancelada ? { situacao: 'cancelada' } : {}),
           comissoes,
         });
         const novaId = res.data?.id;
@@ -1061,7 +1064,7 @@ export default function NFs() {
             title="Contas com comissão ou bônus do fornecedor"
           >
             <option value="">Todos</option>
-            {opcoesFornecedor.map((f) => <option key={f.id} value={String(f.id)}>{f.nome}</option>)}
+            {opcoesFornecedor.map((f) => <option key={f.id} value={String(f.id)}>{f.nome}{f.ativo ? '' : ' (inativo)'}</option>)}
           </select>
         </CampoFiltro>
         <CampoFiltro label="Buscar" htmlFor="nfs-filtro-busca">
@@ -1546,9 +1549,7 @@ export default function NFs() {
                 >
                   <option value="pendente">Pendente</option>
                   <option value="recebido">Recebida</option>
-                  {!criando && (
-                    <option value="cancelada" disabled={editando?.status === 'paga'}>Cancelada</option>
-                  )}
+                  <option value="cancelada" disabled={!criando && editando?.status === 'paga'}>Cancelada</option>
                 </select>
                 {!criando && editando?.status === 'paga' && oceanEditavel && (
                   <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">

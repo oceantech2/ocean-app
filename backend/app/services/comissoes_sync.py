@@ -36,14 +36,11 @@ def _parse_atividades(raw: Optional[str]) -> List[str]:
     return []
 
 
-def _exigir_fornecedor_ativo(db: Session, colaborador_id: int) -> Colaborador:
-    col = (
-        db.query(Colaborador)
-        .filter(Colaborador.id == colaborador_id, Colaborador.ativo.is_(True))
-        .first()
-    )
+def _exigir_fornecedor(db: Session, colaborador_id: int) -> Colaborador:
+    """Fornecedor inativo continua valendo em bônus e comissão; só precisa existir."""
+    col = db.query(Colaborador).filter(Colaborador.id == colaborador_id).first()
     if not col:
-        raise HTTPException(status_code=422, detail="Fornecedor inativo ou inexistente")
+        raise HTTPException(status_code=422, detail="Fornecedor inexistente")
     return col
 
 
@@ -62,7 +59,7 @@ def _aplicar_linha(
     *,
     preservar_valor_bonus: bool = False,
 ) -> None:
-    _exigir_fornecedor_ativo(db, linha.colaborador_id)
+    _exigir_fornecedor(db, linha.colaborador_id)
     bonus.colaborador_id = linha.colaborador_id
     bonus.mes = linha.mes
     bonus.ano = linha.ano
@@ -101,7 +98,7 @@ def sincronizar(
     ids_payload = {l.id for l in linhas if l.id}
 
     for linha in linhas:
-        _exigir_fornecedor_ativo(db, linha.colaborador_id)
+        _exigir_fornecedor(db, linha.colaborador_id)
         if linha.id:
             bonus = por_id.get(linha.id)
             if not bonus:

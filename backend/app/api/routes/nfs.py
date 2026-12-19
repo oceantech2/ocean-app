@@ -619,12 +619,14 @@ def criar_nf(
     _exigir_emissao_se_numero(numero, nf.data_emissao)
     tipo_enum = _parse_tipo_create(nf.tipo)
 
-    data_pag = nf.data_pagamento
+    criar_cancelada = nf.situacao == "cancelada"
+    # Conta cancelada não carrega recebimento
+    data_pag = None if criar_cancelada else nf.data_pagamento
     caixa = _resolver_caixa(db, nf.caixa)
 
     valor_imposto, valor_liquido, aliquota_gravada = _valores_fiscais_create(nf)
 
-    status_nf = _calcular_status_nf(nf.data_vencimento, data_pag)
+    status_nf = StatusNF.CANCELADA if criar_cancelada else _calcular_status_nf(nf.data_vencimento, data_pag)
 
     db_nf = NF(
         maggo_id=None,
@@ -649,6 +651,7 @@ def criar_nf(
         colaborador_placement_id=None,
         arquivada=False,
         origem="manual",
+        situacao_definida_ocean=criar_cancelada,
     )
     try:
         db.add(db_nf)

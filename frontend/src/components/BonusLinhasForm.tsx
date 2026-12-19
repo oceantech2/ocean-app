@@ -78,7 +78,7 @@ export default function BonusLinhasForm({ linhas, onChange, fornecedores, readOn
                 >
                   <option value="">Selecione...</option>
                   {fornecedores.map((f) => (
-                    <option key={f.id} value={f.id}>{f.nome}</option>
+                    <option key={f.id} value={f.id}>{f.nome}{f.ativo ? '' : ' (inativo)'}</option>
                   ))}
                 </select>
               </div>

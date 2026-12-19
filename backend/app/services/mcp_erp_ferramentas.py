@@ -531,6 +531,11 @@ _CAMPOS_NF = {
     "data_pagamento": {"type": "string", "format": "date"},
     "tipo": {"type": "string", "description": "retainer | sucesso | parcelamento"},
     "caixa": {"type": "string"},
+    "situacao": {
+        "type": "string",
+        "enum": ["pendente", "recebida", "cancelada"],
+        "description": "Use `cancelada` para lançar uma conta já cancelada (ela não entra nos totais).",
+    },
     "comissoes": {
         "type": "array",
         "description": (

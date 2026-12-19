@@ -164,6 +164,8 @@ class BonusLinhaInput(BaseModel):
 
 class NFCreate(NFBase):
     status: Optional[str] = None
+    # "cancelada" cria a conta já cancelada (sem recebimento); as demais seguem data_pagamento/vencimento.
+    situacao: Optional[Literal["pendente", "recebida", "cancelada"]] = None
     data_pagamento: Optional[date] = None
     caixa: Optional[str] = None
     colaborador_lead_id: Optional[int] = None
