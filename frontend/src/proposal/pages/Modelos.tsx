@@ -24,7 +24,7 @@ const botaoIcone =
   'inline-flex items-center justify-center p-1.5 rounded transition disabled:opacity-50 disabled:cursor-not-allowed';
 
 export default function Modelos() {
-  const isAdmin = useProposalAuthStore((s) => s.papel) === 'admin';
+  const isAdmin = useProposalAuthStore((s) => s.acessoEquipe) === true;
   const [divisao, setDivisao] = useState<ModeloId | ''>('');
   const [nome, setNome] = useState('');
   const [nomeAplicado, setNomeAplicado] = useState('');

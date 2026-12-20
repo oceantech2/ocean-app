@@ -27,7 +27,7 @@ function Campo({ label, children }: { label: string; children: ReactNode }) {
 export default function ModeloVer() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const isAdmin = useProposalAuthStore((s) => s.papel) === 'admin';
+  const isAdmin = useProposalAuthStore((s) => s.acessoEquipe) === true;
   const [modelo, setModelo] = useState<ModeloProposta | null>(null);
   const [loading, setLoading] = useState(true);
   const [naoEncontrado, setNaoEncontrado] = useState(false);

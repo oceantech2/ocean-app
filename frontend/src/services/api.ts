@@ -449,6 +449,9 @@ export const feriasService = {
   criar: (dados: any) =>
     api.post('/ferias', dados),
 
+  criarColetivas: (dados: { ano: number; data_inicio: string; data_fim: string; colaborador_ids: number[]; aprovado: boolean }) =>
+    api.post<{ criados: number; dias: number; ignorados: number[] }>('/ferias/coletivas', dados),
+
   atualizar: (id: number, dados: any) =>
     api.put(`/ferias/${id}`, dados),
 

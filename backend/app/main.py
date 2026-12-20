@@ -900,6 +900,31 @@ def _migrar():
 
 _migrar()
 
+
+def _migrar_niveis_vaga():
+    """Vagas: aceita os níveis especialista e coordenação (a regra antiga os recusava)."""
+    from sqlalchemy import text
+
+    with engine.connect() as conn:
+        try:
+            definicao = conn.execute(text(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_vagas_nivel' AND conrelid = 'vagas'::regclass"
+            )).scalar()
+            if not definicao or "especialista" not in definicao:
+                conn.execute(text("ALTER TABLE vagas DROP CONSTRAINT IF EXISTS ck_vagas_nivel"))
+                conn.execute(text(
+                    "ALTER TABLE vagas ADD CONSTRAINT ck_vagas_nivel CHECK "
+                    "(nivel IN ('especialista','coordenacao','gerencia','diretoria','vp','c-level'))"
+                ))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            logging.getLogger("ocean.migracao").exception("Falha na migração dos níveis de vaga")
+
+
+_migrar_niveis_vaga()
+
 # Inicializar aplicação
 app = FastAPI(
     title="Ocean App",
@@ -957,8 +982,14 @@ app.include_router(proposal_perfil.router, prefix="/api/proposal/perfil", tags=[
 app.include_router(proposal_modelos.router, prefix="/api/proposal/modelos", tags=["Proposal · Modelos"])
 app.include_router(public_propostas.router, prefix="/api/public/propostas", tags=["Proposal · Público"])
 app.include_router(proposal_vagas.router, prefix="/api/proposal/vagas", tags=["Proposal · Vagas"])
-app.include_router(proposal_equipe.router, prefix="/api/proposal/equipe", tags=["Proposal · Equipe"])
-app.include_router(proposal_equipe_base.router, prefix="/api/proposal/equipe/base", tags=["Proposal · Equipe (Base de Dados)"])
+EQUIPE_DEPS = [Depends(proposal_auth.get_proposal_equipe_user)]
+app.include_router(proposal_equipe.router, prefix="/api/proposal/equipe", tags=["Proposal · Equipe"], dependencies=EQUIPE_DEPS)
+app.include_router(
+    proposal_equipe_base.router,
+    prefix="/api/proposal/equipe/base",
+    tags=["Proposal · Equipe (Base de Dados)"],
+    dependencies=EQUIPE_DEPS,
+)
 app.include_router(public_vagas.router, prefix="/api/public/vagas", tags=["Site · Vagas"])
 app.include_router(public_contato.router, prefix="/api/public/contato", tags=["Site · Contato"])
 

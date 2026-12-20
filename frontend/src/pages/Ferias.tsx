@@ -17,6 +17,7 @@ import Pagination from '../components/Pagination';
 import ThOrdenavel from '../components/ThOrdenavel';
 import { useOrdenacao, campoDe } from '../utils/ordenacao';
 import ImportCSV from '../components/ImportCSV';
+import FeriasColetivasModal from '../components/FeriasColetivasModal';
 import { exportarCSV } from '../utils/export';
 import toast from 'react-hot-toast';
 import ActionButton from '../components/ActionButton';
@@ -59,6 +60,7 @@ export default function FeriasPage() {
 
   const [modalAberto, setModalAberto] = useState(false);
   const [importAberto, setImportAberto] = useState(false);
+  const [coletivasAberto, setColetivasAberto] = useState(false);
   const [editando, setEditando] = useState<Ferias | null>(null);
   const [form, setForm] = useState({ ...FORM_INICIAL });
   const [salvando, setSalvando] = useState(false);
@@ -83,7 +85,7 @@ export default function FeriasPage() {
     try {
       setLoading(true);
       const res = await feriasService.listar(
-        0, 200,
+        0, 1000,
         feriasColaboradorId ? Number(feriasColaboradorId) : undefined,
         feriasAno || undefined,
       );
@@ -303,6 +305,9 @@ export default function FeriasPage() {
           <ActionButton variant="exportar-pdf" context="header" label="Exportar PDF" onClick={() => window.print()} />
           {papel === 'admin' && (
             <ActionButton variant="criar" context="header" label="Novo Período" onClick={abrirCriar} />
+          )}
+          {papel === 'admin' && (
+            <ActionButton variant="criar" context="header" label="Férias Coletivas" onClick={() => setColetivasAberto(true)} />
           )}
         </div>
       </div>
@@ -561,6 +566,19 @@ export default function FeriasPage() {
                 </div>
               )}
         </Modal>
+      )}
+
+      {coletivasAberto && (
+        <FeriasColetivasModal
+          fornecedores={fornecedores}
+          anoInicial={Number(feriasAno) || new Date().getFullYear()}
+          onFechar={() => setColetivasAberto(false)}
+          onConcluido={() => {
+            setColetivasAberto(false);
+            carregarFerias();
+            triggerNotifRefresh();
+          }}
+        />
       )}
 
       {importAberto && (

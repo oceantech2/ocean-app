@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
-from app.models import Ferias
-from app.schemas import FeriasCreate, FeriasResponse, FeriasUpdate
-from app.api.routes.auth import get_current_user
+from app.models import Colaborador, Ferias
+from app.schemas import FeriasColetivasIn, FeriasColetivasOut, FeriasCreate, FeriasResponse, FeriasUpdate
+from app.api.routes.auth import get_current_user, require_admin
 from app.services.audit import registrar_auditoria
 from app.services.ferias_calculo import datas_validas, destino_transferencia
 
@@ -59,6 +59,52 @@ def criar_ferias(
     db.commit()
     db.refresh(novas_ferias)
     return novas_ferias
+
+@router.post("/coletivas", response_model=FeriasColetivasOut, status_code=status.HTTP_201_CREATED)
+def criar_ferias_coletivas(
+    dados: FeriasColetivasIn,
+    db: Session = Depends(get_db),
+    current_user: str = Depends(require_admin)
+):
+    """Lança o mesmo período de férias para vários fornecedores de uma vez (tudo ou nada)."""
+    ids = list(dict.fromkeys(dados.colaborador_ids))
+    existentes = {c.id for c in db.query(Colaborador.id).filter(Colaborador.id.in_(ids)).all()}
+    if len(existentes) != len(ids):
+        raise HTTPException(status_code=422, detail="Fornecedor inexistente na seleção")
+
+    dias = (dados.data_fim - dados.data_inicio).days + 1
+    registros = db.query(Ferias).filter(Ferias.colaborador_id.in_(ids)).all()
+    criados = 0
+    ignorados = []
+    for colaborador_id in ids:
+        proprios = [f for f in registros if f.colaborador_id == colaborador_id]
+        if any(
+            f.data_inicio and f.data_fim
+            and f.data_inicio <= dados.data_fim and dados.data_inicio <= f.data_fim
+            for f in proprios
+        ):
+            ignorados.append(colaborador_id)
+            continue
+        novas = Ferias(
+            colaborador_id=colaborador_id,
+            ano=dados.ano,
+            # O direito anual fica só no primeiro período do ano
+            dias_direito=0 if any(f.ano == dados.ano for f in proprios) else 30,
+            dias_tirados=dias,
+            data_inicio=dados.data_inicio,
+            data_fim=dados.data_fim,
+            aprovado=dados.aprovado,
+        )
+        db.add(novas)
+        db.flush()
+        registrar_auditoria(
+            db, current_user, "criar", "Ferias", novas.id,
+            f"Colaborador {colaborador_id} — {dados.ano} (férias coletivas)",
+        )
+        criados += 1
+    db.commit()
+    return {"criados": criados, "dias": dias, "ignorados": ignorados}
+
 
 @router.put("/{ferias_id}", response_model=FeriasResponse)
 def atualizar_ferias(

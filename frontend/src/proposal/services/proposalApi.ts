@@ -270,6 +270,11 @@ export async function entrarSso(codigo: string): Promise<LoginResponse> {
   return data;
 }
 
+export async function obterMinhaSessao(): Promise<{ usuario: string; papel: string; acesso_equipe: boolean }> {
+  const { data } = await proposalHttp.get<{ usuario: string; papel: string; acesso_equipe: boolean }>('/proposal/auth/me');
+  return data;
+}
+
 export async function consultarConvite(token: string): Promise<{ usuario: string }> {
   const { data } = await publicHttp.post<{ usuario: string }>('/proposal/auth/convite/consultar', { token });
   return data;

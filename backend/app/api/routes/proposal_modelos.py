@@ -1,4 +1,4 @@
-"""Modelos de proposta do Proposal (feature 098): leitura para todos os usuários, escrita só admin."""
+"""Modelos de proposta do Proposal (feature 098): leitura para todos os usuários, escrita restrita (PROPOSAL_USUARIOS_EQUIPE)."""
 from datetime import datetime
 from typing import Optional
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.routes.proposal_auth import get_proposal_user
+from app.api.routes.proposal_auth import get_proposal_user, tem_acesso_equipe
 from app.database import get_db
 from app.models import ModeloProposta
 from app.schemas import ModeloPropostaIn
@@ -19,9 +19,9 @@ MSG_NAO_ENCONTRADO = "Modelo não encontrado"
 MSG_NOME_REPETIDO = "Já existe um modelo com esse nome nesta divisão"
 
 
-def _exigir_admin(user: dict) -> None:
-    if user["papel"] != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ação permitida apenas para administradores")
+def _exigir_acesso(user: dict) -> None:
+    if not tem_acesso_equipe(user["usuario"]):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Ação restrita ao responsável pelos modelos")
 
 
 def _contem(valor: str) -> str:
@@ -117,7 +117,7 @@ def criar_modelo(
     db: Session = Depends(get_db),
     user: dict = Depends(get_proposal_user),
 ):
-    _exigir_admin(user)
+    _exigir_acesso(user)
     dados = validar_modelo_proposta(payload)
     if _nome_em_uso(db, dados["divisao"], dados["nome"]):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=MSG_NOME_REPETIDO)
@@ -137,7 +137,7 @@ def editar_modelo(
     db: Session = Depends(get_db),
     user: dict = Depends(get_proposal_user),
 ):
-    _exigir_admin(user)
+    _exigir_acesso(user)
     m = _obter(db, modelo_id)
     dados = validar_modelo_proposta(payload)
     if _nome_em_uso(db, dados["divisao"], dados["nome"], ignorar_id=m.id):
@@ -158,7 +158,7 @@ def excluir_modelo(
     db: Session = Depends(get_db),
     user: dict = Depends(get_proposal_user),
 ):
-    _exigir_admin(user)
+    _exigir_acesso(user)
     m = _obter(db, modelo_id)
     registrar_auditoria(db, user["usuario"], "excluir", "ModeloProposta", m.id, _descricao(m))
     db.delete(m)

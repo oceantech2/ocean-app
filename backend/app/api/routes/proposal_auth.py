@@ -64,6 +64,18 @@ def get_proposal_user_opcional(
         return None
 
 
+def tem_acesso_equipe(login: str) -> bool:
+    """Modelos e Equipe são restritos aos logins de PROPOSAL_USUARIOS_EQUIPE (ser admin não basta)."""
+    liberados = {u.strip().lower() for u in settings.PROPOSAL_USUARIOS_EQUIPE.split(",") if u.strip()}
+    return (login or "").strip().lower() in liberados
+
+
+def get_proposal_equipe_user(user: dict = Depends(get_proposal_user)) -> dict:
+    if not tem_acesso_equipe(user["usuario"]):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Área restrita")
+    return user
+
+
 def _sessao(usuario: UsuarioApp) -> dict:
     papel = usuario.papel or "visualizador"
     access_token = create_access_token(
@@ -106,7 +118,11 @@ def login_proposal(
 
 @router.get("/me")
 def me_proposal(user: dict = Depends(get_proposal_user)):
-    return {"usuario": user["usuario"], "papel": user["papel"]}
+    return {
+        "usuario": user["usuario"],
+        "papel": user["papel"],
+        "acesso_equipe": tem_acesso_equipe(user["usuario"]),
+    }
 
 
 class SsoIn(BaseModel):

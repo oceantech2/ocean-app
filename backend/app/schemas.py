@@ -332,6 +332,29 @@ class FeriasCreate(FeriasBase):
             raise ValueError("A data fim não pode ser anterior à data início")
         return self
 
+class FeriasColetivasIn(BaseModel):
+    ano: int
+    data_inicio: date
+    data_fim: date
+    colaborador_ids: List[int]
+    aprovado: bool = True
+
+    @model_validator(mode="after")
+    def intervalo_e_fornecedores(self):
+        if self.data_fim < self.data_inicio:
+            raise ValueError("A data fim não pode ser anterior à data início")
+        if not self.colaborador_ids:
+            raise ValueError("Selecione ao menos um fornecedor")
+        return self
+
+
+class FeriasColetivasOut(BaseModel):
+    criados: int
+    dias: int
+    # Fornecedores pulados por já terem férias em datas que se sobrepõem
+    ignorados: List[int]
+
+
 class FeriasUpdate(BaseModel):
     dias_direito: Optional[int] = None
     dias_tirados: Optional[int] = None

@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     def consultant_panel_url(self) -> str:
         return (self.CONSULTANT_PANEL_URL or self.PROPOSAL_PUBLIC_URL).rstrip("/")
 
+    # Painel do consultor: quem vê Modelos e Equipe (logins separados por vírgula)
+    PROPOSAL_USUARIOS_EQUIPE: str = os.getenv("PROPOSAL_USUARIOS_EQUIPE", "leandro@oceantalentsolutions.com")
+
     # Conector do Claude (feature 103): URL pública desta API (issuer do OAuth; o MCP fica em /api/mcp)
     # e endereços de retorno OAuth extras em CSV, além dos do Claude e de loopback
     MCP_PUBLIC_URL: str = os.getenv("MCP_PUBLIC_URL", "http://localhost:8001")

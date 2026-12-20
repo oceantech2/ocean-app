@@ -633,7 +633,9 @@ class Vaga(Base):
         CheckConstraint(
             "area IN ('financas','tecnologia','comercial','rh','operacoes')", name="ck_vagas_area"
         ),
-        CheckConstraint("nivel IN ('gerencia','diretoria','vp','c-level')", name="ck_vagas_nivel"),
+        CheckConstraint(
+            "nivel IN ('especialista','coordenacao','gerencia','diretoria','vp','c-level')", name="ck_vagas_nivel"
+        ),
         Index("ix_vagas_status_criado_em", "status", "criado_em"),
     )
 

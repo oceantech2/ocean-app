@@ -20,7 +20,7 @@ export default function ModeloEditor() {
   const { id } = useParams();
   const editando = !!id;
   const navigate = useNavigate();
-  const isAdmin = useProposalAuthStore((s) => s.papel) === 'admin';
+  const isAdmin = useProposalAuthStore((s) => s.acessoEquipe) === true;
   const [nome, setNome] = useState('');
   const [erroNome, setErroNome] = useState<string | undefined>();
   const [inicial, setInicial] = useState<FormModelo>(() => formModeloInicial(null));
