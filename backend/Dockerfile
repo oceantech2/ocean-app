@@ -21,4 +21,6 @@ COPY . .
 ENV PORT=8000
 EXPOSE 8000
 
-CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT}
+# Atrás do proxy do Render: confiar em X-Forwarded-Proto para que redirecionamentos
+# (ex.: /api/nfs -> /api/nfs/) mantenham https e não sejam bloqueados pelo navegador.
+CMD uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'
