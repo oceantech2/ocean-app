@@ -1500,7 +1500,7 @@ export default function NFs() {
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">ID (vaga do portfolio, opcional)</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">ID da vaga (opcional, conferido na Base de Dados)</label>
                 <input
                   aria-label="ID da vaga"
                   maxLength={20}

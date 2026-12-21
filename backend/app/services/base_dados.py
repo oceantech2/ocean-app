@@ -91,6 +91,30 @@ def ler_base(forcar: bool = False) -> dict:
         return dict(_cache)
 
 
+def id_vaga_da_base(informado: str) -> str:
+    """Devolve o ID como está escrito na aba Vagas.
+
+    ValueError se a vaga não existe; ErroBase se não dá para conferir agora.
+    """
+    procurado = informado.strip().upper()
+
+    def achar(c: dict) -> Optional[str]:
+        ids = (str(r.get("ID Vaga", "")).strip() for r in c["abas"].get("Vagas", []))
+        return next((i for i in ids if i.upper() == procurado), None)
+
+    c = ler_base()
+    achado = achar(c)
+    if not achado:
+        # vaga recém-criada na planilha: relê antes de recusar
+        c = ler_base(forcar=True)
+        achado = achar(c)
+    if achado:
+        return achado
+    if c.get("erro"):
+        raise ErroBase(c["erro"])
+    raise ValueError(informado)
+
+
 # ---------------------------------------------------------------- utilitários (iguais aos do artefato)
 
 def norm_txt(s: Any) -> str:

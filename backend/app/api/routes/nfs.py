@@ -11,7 +11,7 @@ from app.models import NF, Bonus, StatusNF, TipoFechamento
 from app.schemas import NFCreate, NFResponse, NFUpdate
 from app.api.routes.auth import get_current_user, require_admin
 from app.services.audit import registrar_auditoria
-from app.services import excel_io
+from app.services import base_dados, excel_io
 from app.services.maggo_stub import listar_contas_receber, MaggoStubError
 from app.services import nf_duplicidade as dup
 from app.services.caixas import codigo_padrao, codigo_slot1, exigir_conta_corrente, mapa_rotulos
@@ -107,6 +107,22 @@ def _exigir_emissao_se_numero(numero, data_emissao) -> None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=_MSG_NF_EXIGE_EMISSAO,
+        )
+
+
+def _conferir_id_vaga(id_vaga: str) -> str:
+    """O ID precisa existir na aba Vagas da Base de Dados, a mesma do Painel do Consultor."""
+    try:
+        return base_dados.id_vaga_da_base(id_vaga)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"O ID {id_vaga} não existe na aba Vagas da Base de Dados.",
+        )
+    except base_dados.ErroBase:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Não foi possível conferir o ID na Base de Dados agora. Tente de novo ou salve sem o ID.",
         )
 
 
@@ -620,6 +636,7 @@ def criar_nf(
     numero = dup.garantir_numero_livre(db, nf.numero, origem_operacao="manual")
     _exigir_emissao_se_numero(numero, nf.data_emissao)
     tipo_enum = _parse_tipo_create(nf.tipo)
+    id_vaga = _conferir_id_vaga(nf.id_vaga) if nf.id_vaga else None
 
     criar_cancelada = nf.situacao == "cancelada"
     # Conta cancelada não carrega recebimento
@@ -641,7 +658,7 @@ def criar_nf(
         aliquota_imposto=aliquota_gravada,
         valor_liquido=valor_liquido,
         data_ent_pgto=nf.data_ent_pgto,
-        id_vaga=nf.id_vaga,
+        id_vaga=id_vaga,
         observacoes=nf.observacoes,
         data_emissao=nf.data_emissao,
         data_vencimento=nf.data_vencimento,
@@ -750,6 +767,13 @@ def atualizar_nf(
             origem_operacao=dup.origem_de(db_nf),
             excluir_id=db_nf.id,
         )
+
+    # Só confere quando o ID muda: a Base fora do ar não pode travar o resto da edição
+    novo_id = dados_atualizacao.get("id_vaga")
+    if novo_id and novo_id.upper() != (db_nf.id_vaga or "").upper():
+        dados_atualizacao["id_vaga"] = _conferir_id_vaga(novo_id)
+    elif novo_id:
+        dados_atualizacao["id_vaga"] = db_nf.id_vaga
 
     if "tipo" in dados_atualizacao:
         dados_atualizacao["tipo"] = _parse_tipo_create(dados_atualizacao["tipo"])
