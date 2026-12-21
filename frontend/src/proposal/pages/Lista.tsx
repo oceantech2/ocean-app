@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ProposalLayout from '../components/ProposalLayout';
+import CampoObservacao from '../../components/CampoObservacao';
+import { useConsultores } from '../hooks/useConsultores';
 import StatusBadge from '../components/StatusBadge';
 import {
   excluirProposta,
@@ -10,6 +12,7 @@ import {
   listarPropostas,
   mensagemErro,
   ModeloId,
+  salvarObservacoesProposta,
   PropostaListItem,
   StatusProposta,
 } from '../services/proposalApi';
@@ -57,6 +60,8 @@ const botaoIcone =
 export default function Lista() {
   const papel = useProposalAuthStore((s) => s.papel);
   const isAdmin = papel === 'admin';
+  const usuario = useProposalAuthStore((s) => s.usuario);
+  const nomeDe = useConsultores();
   const [filtros, setFiltros] = useState<FiltrosPropostas>(FILTROS_VAZIOS);
   const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosPropostas>(FILTROS_VAZIOS);
   const [autores, setAutores] = useState<string[]>([]);
@@ -125,12 +130,22 @@ export default function Lista() {
     }
   };
 
+  const salvarObservacoes = async (p: PropostaListItem, texto: string | null) => {
+    try {
+      await salvarObservacoesProposta(p.id, texto);
+      setItens((atual) => atual.map((i) => (i.id === p.id ? { ...i, observacoes_internas: texto } : i)));
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Não foi possível salvar a observação'));
+      throw e;
+    }
+  };
+
   const paginas = Math.max(1, Math.ceil(total / pageSize));
   const campo =
     'h-9 w-full rounded-md border border-[#cccccc] bg-white px-3 text-sm text-[#374c68] shadow-sm transition placeholder:text-[#7d7d7d] focus:outline-none focus:ring-1 focus:ring-[#359cef]';
 
   return (
-    <ProposalLayout>
+    <ProposalLayout larguraTotal>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-[#2976b1]">Gestão</p>
@@ -216,7 +231,7 @@ export default function Lista() {
             <option value="">Criado por: todos</option>
             {autores.map((a) => (
               <option key={a} value={a}>
-                {a}
+                {nomeDe(a)}
               </option>
             ))}
           </select>
@@ -249,6 +264,7 @@ export default function Lista() {
                   {[
                     ['cliente_nome', 'Empresa'], ['modelo_nome', 'Divisão'], ['projeto_nome', 'Projeto'],
                     ['data', 'Data'], ['validade', 'Validade'], ['status', 'Status'], ['criado_por_usuario', 'Criado por'],
+                    ['observacoes_internas', 'Observações'],
                   ].map(([c, h]) => (
                     <ThOrdenavel key={c} campo={c} ordem={ordem} className="px-4 py-3 font-medium">{h}</ThOrdenavel>
                   ))}
@@ -259,6 +275,7 @@ export default function Lista() {
                 {ordem.ordenar(itens, (p, c) => {
                   if (c === 'data') return p.data_proposta || p.emitida_em;
                   if (c === 'status') return STATUS_LABEL[p.status];
+                  if (c === 'criado_por_usuario') return p.criado_por_usuario && nomeDe(p.criado_por_usuario);
                   return campoDe(p, c);
                 }).map((p) => (
                   <tr key={p.id} className="transition-colors hover:bg-[#eef2f6]/70">
@@ -277,7 +294,17 @@ export default function Lista() {
                     <td className="px-4 py-3">
                       <StatusBadge status={p.status} />
                     </td>
-                    <td className="px-4 py-3 text-[#6f6f6f] break-all">{p.criado_por_usuario || '—'}</td>
+                    <td className="px-4 py-3 text-[#6f6f6f] break-words" title={p.criado_por_usuario || undefined}>
+                      {p.criado_por_usuario ? nomeDe(p.criado_por_usuario) : '—'}
+                    </td>
+                    <td className="px-4 py-2 w-[18rem] min-w-[14rem]">
+                      <CampoObservacao
+                        valor={p.observacoes_internas}
+                        editavel={isAdmin || p.criado_por_usuario === usuario}
+                        rotulo={`Observações da proposta de ${p.cliente_nome}`}
+                        onSalvar={(texto) => salvarObservacoes(p, texto)}
+                      />
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         <Tooltip texto="Copiar link">

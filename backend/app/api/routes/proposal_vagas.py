@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.api.routes.proposal_auth import get_proposal_user
 from app.database import get_db
 from app.models import Candidatura, Vaga
-from app.schemas import VagaIn
+from app.schemas import ObservacoesIn, VagaIn
 from app.services import anexo_nf
 from app.services.audit import registrar_auditoria
 from app.services.planilha_candidaturas import enviar
@@ -155,6 +155,21 @@ def editar_vaga(
     db.commit()
     db.refresh(v)
     return _serializar(db, v, user)
+
+
+@router.put("/{vaga_id}/observacoes")
+def salvar_observacoes(
+    vaga_id: int,
+    payload: ObservacoesIn,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_proposal_user),
+):
+    v = _obter(db, vaga_id)
+    exigir_alteracao(v, user)
+    v.observacoes_internas = (payload.texto or "").strip() or None
+    registrar_auditoria(db, user["usuario"], "editar", "Vaga", v.id, f"Observações — {_descricao(v)}")
+    db.commit()
+    return {"observacoes_internas": v.observacoes_internas}
 
 
 def _mudar_status(db: Session, vaga_id: int, user: dict, novo: str, acao: str) -> dict:

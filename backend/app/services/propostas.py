@@ -366,6 +366,7 @@ def serializar_item(p: Proposta) -> dict:
         "validade": p.validade.isoformat(),
         "status": status_efetivo(p),
         "criado_por_usuario": p.criado_por_usuario,
+        "observacoes_internas": p.observacoes_internas,
     }
 
 

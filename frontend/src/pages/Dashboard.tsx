@@ -200,6 +200,7 @@ const CENTRO_LABEL: Record<string, string> = {
   comercial: 'Comercial',
   recursos_humanos: 'Recursos Humanos',
   tecnologia: 'Tecnologia',
+  fabio: 'Fabio',
   impostos: 'Impostos',
   pendente: 'Pendente de reclassificação',
   // legado (compat)
@@ -219,6 +220,7 @@ const CENTRO_COR: Record<string, string> = {
   comercial: '#F97316',
   recursos_humanos: '#3B82F6',
   tecnologia: '#06B6D4',
+  fabio: '#14B8A6',
   impostos: '#9CA3AF',
   pendente: '#A855F7',
   salario: '#3B82F6',

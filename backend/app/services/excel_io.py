@@ -428,10 +428,14 @@ def preencher_template_nfs(nfs: list[dict]) -> bytes:
     col_imposto = col_origem + 1
     col_ent_pgto = col_imposto + 1
     col_conta = col_ent_pgto + 1
+    col_id_vaga = col_conta + 1
+    col_obs = col_id_vaga + 1
     ws.cell(row=NF_HEADER_ROW, column=col_origem, value="Origem")
     ws.cell(row=NF_HEADER_ROW, column=col_imposto, value="Imposto")
-    ws.cell(row=NF_HEADER_ROW, column=col_ent_pgto, value="Data de fechamento")
+    ws.cell(row=NF_HEADER_ROW, column=col_ent_pgto, value="Data de aprovação")
     ws.cell(row=NF_HEADER_ROW, column=col_conta, value="Conta corrente")
+    ws.cell(row=NF_HEADER_ROW, column=col_id_vaga, value="ID")
+    ws.cell(row=NF_HEADER_ROW, column=col_obs, value="Observações")
 
     row = NF_DATA_START_ROW
     for nf in nfs:
@@ -451,6 +455,8 @@ def preencher_template_nfs(nfs: list[dict]) -> bytes:
         ws.cell(row=row, column=col_imposto, value=nf.get("valor_imposto"))
         ws.cell(row=row, column=col_ent_pgto, value=nf.get("data_ent_pgto"))
         ws.cell(row=row, column=col_conta, value=nf.get("caixa_rotulo") or nf.get("caixa") or "")
+        ws.cell(row=row, column=col_id_vaga, value=nf.get("id_vaga"))
+        ws.cell(row=row, column=col_obs, value=nf.get("observacoes"))
         row += 1
 
     buf = io.BytesIO()

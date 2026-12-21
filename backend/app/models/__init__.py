@@ -91,7 +91,9 @@ class NF(Base):
     valor_imposto = Column(Float, nullable=True)
     aliquota_imposto = Column(Float, nullable=True)
     valor_liquido = Column(Float, nullable=False)
-    data_ent_pgto = Column(Date, nullable=True)
+    data_ent_pgto = Column(Date, nullable=True)  # na tela: "Data de aprovação"
+    id_vaga = Column(String(20), nullable=True)  # ID da vaga no portfolio (opcional)
+    observacoes = Column(Text, nullable=True)
     data_emissao = Column(Date, nullable=True, index=True)
     data_vencimento = Column(Date, nullable=True)
     data_pagamento = Column(Date, nullable=True)
@@ -502,6 +504,8 @@ class Proposta(Base):
     validade_dias = Column(SmallInteger, nullable=True)
     # Imposto vigente no último salvamento (feature 092); NULL = proposta anterior à feature, exibe 19,55%
     imposto_percentual = Column(Numeric(5, 2), nullable=True)
+    # Anotação interna da lista; fora do conteúdo da proposta (não muda versão nem hash)
+    observacoes_internas = Column(Text, nullable=True)
 
     # Sem cascade delete, o ORM tentaria anular proposta_id (NOT NULL) dos filhos já carregados ao excluir
     assinatura = relationship(
@@ -652,6 +656,7 @@ class Vaga(Base):
     # Uso interno: nunca sai nas rotas públicas
     cliente = Column(String(160), nullable=True)
     codigo_planilha = Column(String(20), nullable=True)
+    observacoes_internas = Column(Text, nullable=True)
     status = Column(String(10), nullable=False, default="aberta")
     criado_por_id = Column(Integer, ForeignKey("usuarios_app.id", ondelete="SET NULL"), nullable=True)
     criado_por_usuario = Column(String(255), nullable=False)

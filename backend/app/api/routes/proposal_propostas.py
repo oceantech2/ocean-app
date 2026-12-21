@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session, joinedload
 from app.api.routes.proposal_auth import get_proposal_user
 from app.database import get_db
 from app.models import Proposta, PropostaEdicao
-from app.schemas import PropostaCreate
+from app.schemas import ObservacoesIn, PropostaCreate
 from app.services.audit import registrar_auditoria
+from app.services.consultores import nomes_consultores
 from app.services.imposto_proposta import imposto_vigente
 from app.services.proposta_modelos import (
     MODELO_SIMPLES,
@@ -161,6 +162,30 @@ def listar_autores(
 ):
     linhas = db.query(Proposta.criado_por_usuario).distinct().order_by(Proposta.criado_por_usuario).all()
     return [linha[0] for linha in linhas]
+
+
+@router.get("/consultores")
+def listar_consultores(
+    db: Session = Depends(get_db),
+    _: dict = Depends(get_proposal_user),
+):
+    """login → nome, para mostrar o consultor no lugar do e-mail."""
+    return nomes_consultores(db)
+
+
+@router.put("/{proposta_id}/observacoes")
+def salvar_observacoes(
+    proposta_id: int,
+    payload: ObservacoesIn,
+    db: Session = Depends(get_db),
+    user: dict = Depends(get_proposal_user),
+):
+    p = _obter_visivel(db, proposta_id, user)
+    _exigir_autor(db, p, user)
+    p.observacoes_internas = (payload.texto or "").strip() or None
+    registrar_auditoria(db, user["usuario"], "editar", "Proposta", p.id, f"Observações da proposta de {p.cliente_nome}")
+    db.commit()
+    return {"observacoes_internas": p.observacoes_internas}
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)

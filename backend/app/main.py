@@ -416,6 +416,8 @@ def _migrar():
             conn.execute(text("ALTER TABLE nfs ALTER COLUMN caixa TYPE VARCHAR(64)"))
             conn.execute(text("ALTER TABLE nfs ADD COLUMN IF NOT EXISTS excluida_em TIMESTAMP NULL"))
             conn.execute(text("ALTER TABLE nfs ADD COLUMN IF NOT EXISTS aliquota_imposto FLOAT NULL"))
+            conn.execute(text("ALTER TABLE nfs ADD COLUMN IF NOT EXISTS id_vaga VARCHAR(20) NULL"))
+            conn.execute(text("ALTER TABLE nfs ADD COLUMN IF NOT EXISTS observacoes TEXT NULL"))
             conn.execute(text(
                 "ALTER TABLE nfs ADD COLUMN IF NOT EXISTS situacao_definida_ocean BOOLEAN NOT NULL DEFAULT FALSE"
             ))
@@ -869,6 +871,17 @@ def _migrar():
         except Exception:
             conn.rollback()
             logging.getLogger("ocean.migracao").exception("Falha na migração do Equipe (feature 107)")
+
+    # Observações internas nas listas de Propostas e Job posts (feature 108); antes de qualquer
+    # consulta a essas tabelas, porque os modelos já esperam a coluna
+    with engine.connect() as conn:
+        try:
+            for tabela in ("propostas", "vagas"):
+                conn.execute(text(f"ALTER TABLE {tabela} ADD COLUMN IF NOT EXISTS observacoes_internas TEXT"))
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            logging.getLogger("ocean.migracao").exception("Falha na migração das observações (feature 108)")
 
     # Pendentes passam para a versão vigente do modelo (formato novo); o hash precisa ser regravado,
     # senão o aceite é recusado. Assinadas e canceladas ficam na versão com que foram emitidas.

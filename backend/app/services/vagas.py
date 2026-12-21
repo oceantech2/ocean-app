@@ -147,6 +147,7 @@ def serializar_painel(v: Vaga, user: dict, total: int = 0, pendentes: int = 0) -
         **serializar_publica(v),
         "cliente": v.cliente,
         "codigo_planilha": v.codigo_planilha,
+        "observacoes_internas": v.observacoes_internas,
         "status": v.status,
         "criado_por_usuario": v.criado_por_usuario,
         "atualizado_por_usuario": v.atualizado_por_usuario,

@@ -105,7 +105,7 @@ const NAV = [
   { to: '/modelos', label: 'Modelos', Icon: IconModelos, match: (p: string) => p.startsWith('/modelos') },
   {
     to: '/vagas',
-    label: 'Vagas',
+    label: 'Job post',
     Icon: IconVagas,
     match: (p: string) => p.startsWith('/vagas') || p.startsWith('/candidaturas'),
   },
@@ -117,7 +117,7 @@ const NAV = [
   },
 ] as const;
 
-export default function ProposalLayout({ children }: { children: ReactNode }) {
+export default function ProposalLayout({ children, larguraTotal }: { children: ReactNode; larguraTotal?: boolean }) {
   const { usuario, logout, acessoEquipe } = useProposalAuthStore();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -329,7 +329,7 @@ export default function ProposalLayout({ children }: { children: ReactNode }) {
         </header>
 
         <main className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+          <div className={`w-full px-4 py-6 sm:px-6 lg:py-8 ${larguraTotal ? 'lg:px-4' : 'mx-auto max-w-[1600px] lg:px-8'}`}>{children}</div>
         </main>
       </div>
     </div>

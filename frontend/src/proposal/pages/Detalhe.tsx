@@ -2,6 +2,7 @@ import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ProposalLayout from '../components/ProposalLayout';
+import { useConsultores } from '../hooks/useConsultores';
 import StatusBadge from '../components/StatusBadge';
 import { formatarCNPJ } from '../../utils/documento';
 import { formatarDataISO, formatarGarantia, formatarPagamento, formatarTaxa } from '../modelos/formatacao';
@@ -196,6 +197,7 @@ function SecoesModelo({ p }: { p: Proposta }) {
 }
 
 export default function Detalhe() {
+  const nomeDe = useConsultores();
   const { id } = useParams();
   const [proposta, setProposta] = useState<Proposta | null>(null);
   const [loading, setLoading] = useState(true);
@@ -375,11 +377,11 @@ export default function Detalhe() {
               {proposta.atualizada_em && (
                 <Campo label="Última edição">
                   {formatarDataHora(proposta.atualizada_em)}
-                  {proposta.edicoes[0] && ` · ${proposta.edicoes[0].editado_por_usuario}`}
+                  {proposta.edicoes[0] && ` · ${nomeDe(proposta.edicoes[0].editado_por_usuario)}`}
                 </Campo>
               )}
               {proposta.cancelada_em && <Campo label="Cancelada em">{formatarDataHora(proposta.cancelada_em)}</Campo>}
-              {proposta.criado_por_usuario && <Campo label="Criado por">{proposta.criado_por_usuario}</Campo>}
+              {proposta.criado_por_usuario && <Campo label="Criado por">{nomeDe(proposta.criado_por_usuario)}</Campo>}
             </dl>
           </section>
 
@@ -390,7 +392,7 @@ export default function Detalhe() {
                 {proposta.edicoes.map((edicao) => (
                   <li key={edicao.versao} className="border-l-2 border-ocean-600 pl-4">
                     <p className="text-sm text-gray-500">
-                      {formatarDataHora(edicao.editada_em)} · {edicao.editado_por_usuario}
+                      {formatarDataHora(edicao.editada_em)} · {nomeDe(edicao.editado_por_usuario)}
                     </p>
                     <ul className="mt-1 space-y-0.5 text-sm text-gray-800">
                       {edicao.alteracoes.map((a) =>

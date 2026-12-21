@@ -66,6 +66,7 @@ export interface PropostaListItem {
   validade: string;
   status: StatusProposta;
   criado_por_usuario: string | null;
+  observacoes_internas?: string | null;
 }
 
 export interface PropostaAssinatura {
@@ -320,6 +321,20 @@ export async function listarPropostas(
   return data;
 }
 
+/** login → nome do consultor. */
+export async function listarConsultores(): Promise<Record<string, string>> {
+  const { data } = await proposalHttp.get<Record<string, string>>('/proposal/propostas/consultores');
+  return data;
+}
+
+export async function salvarObservacoesProposta(id: number, texto: string | null): Promise<void> {
+  await proposalHttp.put(`/proposal/propostas/${id}/observacoes`, { texto });
+}
+
+export async function salvarObservacoesVaga(id: number, texto: string | null): Promise<void> {
+  await proposalHttp.put(`/proposal/vagas/${id}/observacoes`, { texto });
+}
+
 export async function listarAutores(): Promise<string[]> {
   const { data } = await proposalHttp.get<string[]>('/proposal/propostas/autores');
   return data;
@@ -451,6 +466,7 @@ export interface Vaga extends Omit<VagaPayload, 'area' | 'nivel'> {
   candidaturas_total: number;
   candidaturas_pendentes: number;
   pode_editar: boolean;
+  observacoes_internas?: string | null;
 }
 
 export interface Candidatura {

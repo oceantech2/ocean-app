@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { nfsService, contasCorrentesService, impostosService, bonusService, colaboradoresService } from '../services/api';
 import { mensagemErro, detalheObjeto } from '../utils/erros';
+import CampoObservacao from '../components/CampoObservacao';
 import {
   ContaCorrente, NF, Bonus, ComissaoLinhaForm, Colaborador, CancelamentoIgnorado, SituacaoNF,
 } from '../types';
@@ -151,6 +152,7 @@ const FORM_INICIAL = {
   pagamento_estado: 'pendente' as PagamentoEstado,
   caixa: '',
   tipo: 'retainer' as 'retainer' | 'sucesso' | 'parcelamento',
+  id_vaga: '', observacoes: '',
 };
 
 const INPUT = 'border border-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 rounded-lg px-3 py-2 text-sm w-full';
@@ -159,13 +161,14 @@ const INPUT_RO = INPUT + ' bg-gray-50 dark:bg-gray-900/40 text-gray-600 dark:tex
 type ColunaGrade = { label: string; campo: string | null; className: string; width: string };
 
 const COLUNAS_TODAS: ColunaGrade[] = [
+  { label: 'ID', campo: 'id_vaga', width: '4.5rem', className: '' },
   { label: 'Projeto', campo: 'posicao', width: '8.5rem', className: 'sticky left-0 z-[2] shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)]' },
-  { label: 'Origem', campo: 'origem', width: '5.5rem', className: '' },
-  { label: 'Tipo', campo: 'tipo', width: '6.5rem', className: '' },
+  { label: 'Modelo', campo: 'tipo', width: '6.5rem', className: '' },
   { label: 'Bruto', campo: 'valor_bruto', width: '6.5rem', className: '' },
   { label: 'Imposto', campo: 'valor_imposto', width: '5.5rem', className: '' },
   { label: 'Líquido', campo: 'valor_liquido', width: '6.5rem', className: '' },
-  { label: 'Data de fechamento', campo: 'data_ent_pgto', width: '6.5rem', className: '' },
+  { label: 'Data de aprovação', campo: 'data_ent_pgto', width: '6.5rem', className: '' },
+  { label: 'Observações', campo: 'observacoes', width: '12rem', className: '' },
   { label: 'NF', campo: 'numero', width: '4.5rem', className: '' },
   { label: 'Nota fiscal', campo: null, width: '7rem', className: '' },
   { label: 'Emissão', campo: 'data_emissao', width: '5.5rem', className: '' },
@@ -180,7 +183,7 @@ const COLUNAS_TODAS: ColunaGrade[] = [
 const CAMPO_VALOR_OCULTO: Record<VisaoReceita, string> = { liquido: 'valor_bruto', bruto: 'valor_liquido' };
 
 const CAMPOS_DATA_RECEBER: { valor: keyof NF; rotulo: string }[] = [
-  { valor: 'data_ent_pgto', rotulo: 'Fechamento' },
+  { valor: 'data_ent_pgto', rotulo: 'Aprovação' },
   { valor: 'data_emissao', rotulo: 'Emissão' },
   { valor: 'data_vencimento', rotulo: 'Vencimento' },
   { valor: 'data_pagamento', rotulo: 'Pagamento' },
@@ -215,7 +218,7 @@ function colunasDaVisao(visao: VisaoReceita): ColunaGrade[] {
   return COLUNAS_TODAS.filter((c) => c.campo !== CAMPO_VALOR_OCULTO[visao]);
 }
 
-const TABELA_CLASSE = 'w-full text-sm border-collapse table-fixed min-w-[1164px]';
+const TABELA_CLASSE = 'w-full text-sm border-collapse table-fixed min-w-[1324px]';
 
 export default function NFs() {
   const papel = useAuthStore((s) => s.papel);
@@ -427,6 +430,8 @@ export default function NFs() {
       valor_imposto: nf.valor_imposto == null ? '' : String(nf.valor_imposto),
       valor_liquido: String(nf.valor_liquido),
       data_ent_pgto: nf.data_ent_pgto || '',
+      id_vaga: nf.id_vaga || '',
+      observacoes: nf.observacoes || '',
       data_emissao: nf.data_emissao || '',
       data_vencimento: nf.data_vencimento || '', data_pagamento: nf.data_pagamento || '',
       pagamento_estado: estadoPagamentoInicial(nf),
@@ -585,6 +590,8 @@ export default function NFs() {
           valor_liquido: liquido,
           aliquota_imposto: aliquotaPayload,
           data_ent_pgto: form.data_ent_pgto || null,
+          id_vaga: form.id_vaga.trim() || null,
+          observacoes: form.observacoes.trim() || null,
           data_emissao: form.data_emissao || null,
           data_vencimento: form.data_vencimento || null,
           tipo: form.tipo,
@@ -645,6 +652,8 @@ export default function NFs() {
       setConflitoNfId(null);
       const dados: Record<string, unknown> = {
         numero: numeroTrim || null,
+        id_vaga: form.id_vaga.trim() || null,
+        observacoes: form.observacoes.trim() || null,
         data_emissao: form.data_emissao || null,
         data_vencimento: form.data_vencimento || null,
         aliquota_imposto: aliquotaPayload,
@@ -752,6 +761,16 @@ export default function NFs() {
     }
   };
 
+  const salvarObservacao = async (nf: NF, observacoes: string | null) => {
+    try {
+      await nfsService.atualizar(nf.id, { observacoes });
+      setNfs((atual) => atual.map((n) => (n.id === nf.id ? { ...n, observacoes } : n)));
+    } catch (e) {
+      toast.error(mensagemErro(e, 'Erro ao salvar a observação'));
+      throw e;
+    }
+  };
+
   const alternarOrdenacao = (campo: string) => {
     if (sortField === campo) { setSortDir((d) => d === 'asc' ? 'desc' : 'asc'); }
     else { setSortField(campo); setSortDir('asc'); }
@@ -764,15 +783,17 @@ export default function NFs() {
 
   const exportar = () => {
     exportarCSV(nfs.map((n) => ({
+      ID: n.id_vaga || '',
       NF: n.numero || '',
       Projeto: n.posicao || '',
       Empresa: n.razao_social,
       Origem: origemLabel(n.origem),
-      Tipo: tipoLabel(n.tipo),
+      Modelo: tipoLabel(n.tipo),
       Bruto: n.valor_bruto,
       Imposto: n.valor_imposto ?? '',
       Líquido: n.valor_liquido,
-      'Data de fechamento': n.data_ent_pgto || '',
+      'Data de aprovação': n.data_ent_pgto || '',
+      Observações: n.observacoes || '',
       Emissão: n.data_emissao || '',
       Vencimento: n.data_vencimento || '',
       Pagamento: n.data_pagamento || '',
@@ -788,7 +809,7 @@ export default function NFs() {
   const nfsFiltradas = (() => {
     const termo = busca.trim().toLowerCase();
     const base = nfs.filter((n) => {
-      if (termo && ![n.razao_social, n.posicao, n.candidato, n.numero].some((v) => (v ?? '').toLowerCase().includes(termo))) return false;
+      if (termo && ![n.razao_social, n.posicao, n.candidato, n.numero, n.id_vaga].some((v) => (v ?? '').toLowerCase().includes(termo))) return false;
       if (filtroTipo && n.tipo !== filtroTipo) return false;
       if (filtroOrigem && (n.origem === 'manual' ? 'manual' : 'maggo') !== filtroOrigem) return false;
       if (filtroConta && (n.caixa || SEM_VALOR) !== filtroConta) return false;
@@ -1007,7 +1028,7 @@ export default function NFs() {
           <div className="flex items-center gap-2">
             <select
               id="nfs-filtro-mes"
-              aria-label="Mês de fechamento"
+              aria-label="Mês de aprovação"
               className={FILTRO_INPUT}
               value={nfsMes}
               onChange={(e) => setNfsFilters(e.target.value === '' ? '' : parseInt(e.target.value), nfsAno, nfsSemNumero ? 'sem_nf' : nfsStatus)}
@@ -1017,7 +1038,7 @@ export default function NFs() {
               {MESES.map((m, i) => <option key={i + 1} value={i + 1}>{m}</option>)}
             </select>
             <select
-              aria-label="Ano de fechamento"
+              aria-label="Ano de aprovação"
               className={FILTRO_INPUT}
               value={nfsAno}
               onChange={(e) => setNfsFilters(nfsMes, parseInt(e.target.value), nfsSemNumero ? 'sem_nf' : nfsStatus)}
@@ -1042,7 +1063,7 @@ export default function NFs() {
             <option value="cancelada">Cancelada</option>
           </select>
         </CampoFiltro>
-        <CampoFiltro label="Tipo" htmlFor="nfs-filtro-tipo">
+        <CampoFiltro label="Modelo" htmlFor="nfs-filtro-tipo">
           <select
             id="nfs-filtro-tipo"
             className={FILTRO_INPUT}
@@ -1074,7 +1095,7 @@ export default function NFs() {
             className={`${FILTRO_INPUT} w-56`}
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Cliente, projeto, candidato ou NF"
+            placeholder="Cliente, projeto, candidato, NF ou ID"
           />
         </CampoFiltro>
       </BarraFiltros>
@@ -1154,14 +1175,10 @@ export default function NFs() {
                   const tipImposto = textoTooltipAliquota(nf, aliquotaPorMes);
                   return (
                   <tr key={nf.id} className={`${rowBg(nf.status)} transition-colors ${nf.arquivada ? 'text-gray-400 dark:text-gray-500' : ''} group`}>
+                    <td className="px-2 py-2.5 text-xs font-mono text-gray-600 dark:text-gray-300 truncate" title={nf.id_vaga || ''}>{dash(nf.id_vaga)}</td>
                     <td className={`px-2 py-2.5 text-gray-700 dark:text-gray-300 max-w-[8.5rem] sticky left-0 z-[1] shadow-[4px_0_8px_-4px_rgba(0,0,0,0.12)] ${stickyBg(nf.status)}`}>
                       <div className="font-medium text-gray-800 dark:text-gray-100 truncate" title={nf.posicao || ''}>{dash(nf.posicao)}</div>
                       <div className="text-xs text-gray-500 dark:text-gray-400 truncate" title={nf.razao_social}>{nf.razao_social}</div>
-                    </td>
-                    <td className="px-2 py-2.5 text-xs whitespace-nowrap">
-                      <span className={`px-1.5 py-0.5 rounded font-medium ${nf.origem === 'manual' ? 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300' : 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300'}`}>
-                        {origemLabel(nf.origem)}
-                      </span>
                     </td>
                     <td className="px-2 py-2.5 whitespace-nowrap">
                       <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${tipoColor(nf.tipo)}`}>
@@ -1180,6 +1197,14 @@ export default function NFs() {
                       <td className="px-2 py-2.5 text-right text-gray-700 dark:text-gray-300 whitespace-nowrap tabular-nums">{fmt(nf.valor_liquido)}</td>
                     )}
                     <td className="px-2 py-2.5 text-gray-500 dark:text-gray-400 text-xs whitespace-nowrap">{dash(nf.data_ent_pgto)}</td>
+                    <td className="px-2 py-1.5 align-middle">
+                      <CampoObservacao
+                        valor={nf.observacoes}
+                        editavel={papel === 'admin'}
+                        rotulo={`Observações de ${nf.posicao || nf.razao_social}`}
+                        onSalvar={(texto) => salvarObservacao(nf, texto)}
+                      />
+                    </td>
                     <td className="px-2 py-2.5 font-mono font-medium text-gray-800 dark:text-gray-200 whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         <span>{nf.numero || '—'}</span>
@@ -1345,7 +1370,7 @@ export default function NFs() {
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Tipo *</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Modelo *</label>
                 {maggoEditavel ? (
                   <select
                     className={INPUT}
@@ -1439,7 +1464,7 @@ export default function NFs() {
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Data de fechamento</label>
+                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Data de aprovação</label>
                 <input
                   type="date"
                   className={maggoEditavel ? INPUT : INPUT_RO}
@@ -1447,6 +1472,19 @@ export default function NFs() {
                   readOnly={!maggoEditavel}
                   disabled={!maggoEditavel}
                   onChange={(e) => setForm({ ...form, data_ent_pgto: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">Observações</label>
+                <textarea
+                  rows={2}
+                  maxLength={500}
+                  aria-label="Observações"
+                  className={`${oceanEditavel ? INPUT : INPUT_RO} resize-none !text-xs`}
+                  value={form.observacoes}
+                  readOnly={!oceanEditavel}
+                  disabled={!oceanEditavel}
+                  onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
                 />
               </div>
 
@@ -1459,6 +1497,18 @@ export default function NFs() {
                   readOnly={!oceanEditavel}
                   disabled={!oceanEditavel}
                   onChange={(e) => setForm({ ...form, numero: e.target.value })}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 dark:text-gray-400 block mb-1">ID (vaga do portfolio, opcional)</label>
+                <input
+                  aria-label="ID da vaga"
+                  maxLength={20}
+                  className={oceanEditavel ? INPUT : INPUT_RO}
+                  value={form.id_vaga}
+                  readOnly={!oceanEditavel}
+                  disabled={!oceanEditavel}
+                  onChange={(e) => setForm({ ...form, id_vaga: e.target.value })}
                 />
               </div>
               <div className="col-span-2">

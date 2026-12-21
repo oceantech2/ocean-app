@@ -12,6 +12,7 @@ CATEGORIA_MARKETING = "marketing"
 CATEGORIA_COMERCIAL = "comercial"
 CATEGORIA_RH = "recursos_humanos"
 CATEGORIA_TECNOLOGIA = "tecnologia"
+CATEGORIA_FABIO = "fabio"
 # Código legado — não faz mais parte de CATEGORIAS (virou tipo_despesa=imposto_das)
 CATEGORIA_IMPOSTOS = "impostos"
 CATEGORIAS_IMPOSTO_REJEITADAS = frozenset({"impostos", "imposto"})
@@ -23,6 +24,7 @@ CATEGORIAS = {
     CATEGORIA_COMERCIAL: "Comercial",
     CATEGORIA_RH: "Recursos Humanos",
     CATEGORIA_TECNOLOGIA: "Tecnologia",
+    CATEGORIA_FABIO: "Fabio",
 }
 
 SUB_SALARIO = "salario"

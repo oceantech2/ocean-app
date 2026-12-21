@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, Fragment } from 'react';
 import { colaboradoresService, historicoService, proposalAcessosService } from '../services/api';
 import { mensagemErro } from '../utils/erros';
 import { AcessoProposalFornecedor, Colaborador, LiberacaoProposalResultado, StatusAcessoProposal } from '../types';
@@ -25,6 +25,11 @@ function formatBRL(n: number) {
 
 function labelTipo(tf?: string) {
   return tf === 'spot' ? 'Spot' : 'Fixo';
+}
+
+/** Grupo da listagem: Spot à parte; os demais (fixos) formam a Equipe. */
+function grupoDe(c: Colaborador) {
+  return c.tipo_fornecedor === 'spot' ? 'Spot' : 'Equipe';
 }
 
 function validarCPF(cpf: string): boolean {
@@ -212,7 +217,9 @@ export default function Fornecedores() {
     if (campo === 'consultant_panel') return STATUS_PROPOSAL[statusProposal(c)].rotulo;
     return campoDe(c, campo);
   });
-  const paginados = filtradosOrdenados.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
+  // Equipe primeiro; dentro do grupo vale a ordenação escolhida na coluna
+  const agrupados = [...filtradosOrdenados].sort((a, b) => Number(grupoDe(a) === 'Spot') - Number(grupoDe(b) === 'Spot'));
+  const paginados = agrupados.slice(pagina * ITENS_POR_PAGINA, (pagina + 1) * ITENS_POR_PAGINA);
 
   const abrirCriar = () => { setEditando(null); setForm({ ...FORM_INICIAL }); setModalAberto(true); };
   const abrirEditar = (col: Colaborador) => {
@@ -548,8 +555,16 @@ export default function Fornecedores() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                {paginados.map((col) => (
-                  <tr key={col.id} className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 ${!col.ativo ? 'opacity-60' : ''}`}>
+                {paginados.map((col, i) => (
+                  <Fragment key={col.id}>
+                  {(i === 0 || grupoDe(paginados[i - 1]) !== grupoDe(col)) && (
+                    <tr className="bg-gray-100 dark:bg-gray-700/70">
+                      <td colSpan={papel === 'admin' ? 11 : 9} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300">
+                        {grupoDe(col)} ({filtrados.filter((c) => grupoDe(c) === grupoDe(col)).length})
+                      </td>
+                    </tr>
+                  )}
+                  <tr className={`hover:bg-gray-50 dark:hover:bg-gray-700/50 ${!col.ativo ? 'opacity-60' : ''}`}>
                     {papel === 'admin' && (
                       <td className="px-4 py-3 w-8">
                         {col.ativo && (
@@ -658,6 +673,7 @@ export default function Fornecedores() {
                       </div>
                     </td>
                   </tr>
+                  </Fragment>
                 ))}
               </tbody>
             </table>

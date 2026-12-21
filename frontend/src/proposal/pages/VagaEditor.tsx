@@ -46,7 +46,7 @@ export default function VagaEditor() {
   return (
     <ProposalLayout>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold text-gray-900">{id ? 'Editar vaga' : 'Nova vaga'}</h1>
+        <h1 className="text-2xl font-semibold text-gray-900">{id ? 'Editar job post' : 'Novo job post'}</h1>
         <Link to={id ? `/vagas/${id}` : '/vagas'} className="text-sm text-ocean-700 hover:underline">
           Voltar
         </Link>

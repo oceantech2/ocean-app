@@ -40,6 +40,8 @@ export interface NF {
   aliquota_imposto?: number | null;
   valor_liquido: number;
   data_ent_pgto?: string | null;
+  id_vaga?: string | null;
+  observacoes?: string | null;
   data_emissao: string | null;
   data_vencimento: string | null;
   data_pagamento?: string | null;

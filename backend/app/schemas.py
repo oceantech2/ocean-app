@@ -67,6 +67,10 @@ class ColaboradorResponse(ColaboradorBase):
     class Config:
         from_attributes = True
 
+class ObservacoesIn(BaseModel):
+    texto: Optional[str] = Field(default=None, max_length=500)
+
+
 # ==================== NFs ====================
 def _numero_opcional(v):
     if v is None:
@@ -96,6 +100,8 @@ def _data_opcional(v):
 
 
 class NFBase(BaseModel):
+    id_vaga: Optional[str] = Field(default=None, max_length=20)
+    observacoes: Optional[str] = Field(default=None, max_length=500)
     numero: Optional[str] = None
     razao_social: str
     posicao: Optional[str] = None
@@ -110,7 +116,7 @@ class NFBase(BaseModel):
     tipo: str  # retainer | sucesso | parcelamento
     tipo_abertura_fechamento: Optional[str] = None  # legado; classificação oficial é só `tipo`
 
-    @field_validator("numero", mode="before")
+    @field_validator("numero", "id_vaga", "observacoes", mode="before")
     @classmethod
     def normalizar_numero_base(cls, v):
         return _numero_opcional(v)
@@ -199,6 +205,8 @@ class NFUpdate(BaseModel):
     vir no body por compatibilidade, mas NÃO são autoritativos no write — o servidor
     recalcula a partir de valor_bruto + aliquota_imposto.
     """
+    id_vaga: Optional[str] = Field(default=None, max_length=20)
+    observacoes: Optional[str] = Field(default=None, max_length=500)
     numero: Optional[str] = None
     razao_social: Optional[str] = None
     posicao: Optional[str] = None
@@ -228,7 +236,7 @@ class NFUpdate(BaseModel):
     comissoes: Optional[List[ComissaoLinhaInput]] = None
     bonus: Optional[List[BonusLinhaInput]] = None
 
-    @field_validator("numero", mode="before")
+    @field_validator("numero", "id_vaga", "observacoes", mode="before")
     @classmethod
     def normalizar_numero_update(cls, v):
         return _numero_opcional(v)

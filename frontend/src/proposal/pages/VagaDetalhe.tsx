@@ -2,6 +2,7 @@ import { Fragment, ReactNode, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import ProposalLayout from '../components/ProposalLayout';
+import { useConsultores } from '../hooks/useConsultores';
 import ThOrdenavel from '../../components/ThOrdenavel';
 import { useOrdenacao, campoDe } from '../../utils/ordenacao';
 import {
@@ -272,6 +273,7 @@ export default function VagaDetalhe() {
   const [loading, setLoading] = useState(true);
   const [naoEncontrada, setNaoEncontrada] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const nomeDe = useConsultores();
 
   const carregar = useCallback(() => {
     if (!id) return;
@@ -322,7 +324,7 @@ export default function VagaDetalhe() {
   return (
     <ProposalLayout>
       <Link to="/vagas" className="text-sm text-ocean-700 hover:underline">
-        ← Voltar para as vagas
+        ← Voltar para os job posts
       </Link>
 
       {loading ? (
@@ -373,13 +375,13 @@ export default function VagaDetalhe() {
             <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               <Campo label="Cliente">{vaga.cliente || '—'}</Campo>
               <Campo label="Código na planilha">{vaga.codigo_planilha || '—'}</Campo>
-              <Campo label="Criada por">
-                {vaga.criado_por_usuario}
+              <Campo label="Criado por">
+                {nomeDe(vaga.criado_por_usuario)}
                 {vaga.criado_em && ` em ${formatarDataHora(vaga.criado_em)}`}
               </Campo>
               {vaga.atualizado_por_usuario && (
                 <Campo label="Última alteração">
-                  {vaga.atualizado_por_usuario}
+                  {nomeDe(vaga.atualizado_por_usuario)}
                   {vaga.atualizado_em && ` em ${formatarDataHora(vaga.atualizado_em)}`}
                 </Campo>
               )}
