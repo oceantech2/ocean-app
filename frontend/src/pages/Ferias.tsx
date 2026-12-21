@@ -66,15 +66,21 @@ export default function FeriasPage() {
   const [salvando, setSalvando] = useState(false);
   const ordem = useOrdenacao();
 
-  const nomeFornecedor = (id: number) =>
-    fornecedores.find((c) => c.id === id)?.nome ?? `ID ${id}`;
+  // A lista inclui inativos para que períodos antigos mostrem o nome; lançar férias novas só para ativos.
+  const rotuloFornecedor = (c: Colaborador) =>
+    `${c.nome || `ID ${c.id}`}${c.ativo === false ? ' (inativo)' : ''}`;
+  const nomeFornecedor = (id: number) => {
+    const c = fornecedores.find((x) => x.id === id);
+    return c ? rotuloFornecedor(c) : `ID ${id}`;
+  };
+  const fornecedoresAtivos = useMemo(() => fornecedores.filter((c) => c.ativo !== false), [fornecedores]);
 
   useEffect(() => { carregarFornecedores(); }, []);
   useEffect(() => { carregarFerias(); setPagina(0); }, [feriasColaboradorId, feriasAno]);
 
   const carregarFornecedores = async () => {
     try {
-      const res = await fornecedoresService.listar(0, 1000, true);
+      const res = await fornecedoresService.listar(0, 1000);
       setFornecedores(res.data);
     } catch {
       toast.error('Erro ao carregar fornecedores');
@@ -329,7 +335,7 @@ export default function FeriasPage() {
             onChange={(e) => setFeriasFilters(e.target.value === '' ? '' : parseInt(e.target.value), feriasAno)}
           >
             <option value="">Todos</option>
-            {fornecedores.map((c) => <option key={c.id} value={c.id}>{c.nome || `ID ${c.id}`}</option>)}
+            {fornecedores.map((c) => <option key={c.id} value={c.id}>{rotuloFornecedor(c)}</option>)}
           </select>
         </div>
         <div>
@@ -457,7 +463,7 @@ export default function FeriasPage() {
                     onChange={(e) => handleFornecedorChange(e.target.value)}
                   >
                     <option value="">Selecione...</option>
-                    {fornecedores.map((c) => <option key={c.id} value={c.id}>{c.nome || `ID ${c.id}`}</option>)}
+                    {fornecedoresAtivos.map((c) => <option key={c.id} value={c.id}>{rotuloFornecedor(c)}</option>)}
                   </select>
                 </div>
               )}
@@ -570,7 +576,7 @@ export default function FeriasPage() {
 
       {coletivasAberto && (
         <FeriasColetivasModal
-          fornecedores={fornecedores}
+          fornecedores={fornecedoresAtivos}
           anoInicial={Number(feriasAno) || new Date().getFullYear()}
           onFechar={() => setColetivasAberto(false)}
           onConcluido={() => {
