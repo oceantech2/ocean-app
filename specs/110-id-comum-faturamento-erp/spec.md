@@ -1,6 +1,6 @@
 # Especificação: ID comum entre o artefato da equipe e o ERP
 
-**Status**: Rascunho, aguardando confirmação
+**Status**: Implementada
 **Data**: 2026-12-21, atualizada em 2026-12-24
 
 ## Pedido
@@ -21,32 +21,28 @@ O ID da **vaga** já existe:
 - Conferido na planilha em 2026-12-24: a aba `Vagas` tem a coluna `ID Vaga` (de V0001 a V0066).
 - A aba `Cobranças` repete o `ID Vaga` em cada pagamento e não tem coluna de ID próprio.
 
-Com isso, o campo "ID" das Contas a Receber já é conferido contra a aba `Vagas` (commit `ca84573`,
-ainda não publicado).
+Com isso, o campo "ID" das Contas a Receber já é conferido contra a aba `Vagas`.
 
-## O que o ID da vaga não resolve
+## Decisão (Matheus, 2026-12-24)
 
-Uma vaga pode ter várias cobranças (retainer, parcela, sucesso). Todas levam o mesmo ID, então ele
-liga a conta à **vaga**, não a um **pagamento** específico. O artefato separa os pagamentos pela
-posição da linha na aba `Cobranças` (`V0020`, `V0020-p2`), e essa posição muda se as linhas forem
-reordenadas. Não serve como identificador no ERP.
+A identificação é uma só: o **ID da vaga**. Todas as cobranças e todos os pagamentos às pessoas
+envolvidas na mesma vaga mostram o mesmo ID, para se ver a qual vaga cada pagamento pertence.
+Não se cria ID por pagamento e não se altera a planilha nem o artefato.
 
 ## Histórias de usuário
 
 1. Quem usa o ERP vê, em cada conta a receber, a qual vaga do portfolio ela pertence.
-2. Se for confirmado o ID por pagamento: quem usa o ERP ou o artefato reconhece a mesma cobrança
-   dos dois lados.
+2. Quem olha a comissão ou o bônus de cada pessoa vê o ID da vaga que gerou o pagamento.
 
 ## Requisitos
 
 - **FR-001**: A conta a receber aceita o ID da vaga, opcional. (feito)
 - **FR-002**: O ID informado precisa existir na aba `Vagas`. (feito)
-- **FR-003** [NEEDS CLARIFICATION: o ID precisa identificar a vaga ou cada pagamento?]
-- **FR-004** [NEEDS CLARIFICATION: se for por pagamento, quem cria o ID? O caminho provável é uma
-  coluna nova na aba `Cobranças`, preenchida pelo script da Base. Isso altera a planilha e o artefato,
-  que são do Leandro.]
+- **FR-003**: Comissão e bônus ligados a uma conta a receber mostram o ID dessa conta, na tela e no
+  CSV. Mudar o ID na conta muda em todos. (feito)
+- **FR-004**: Pagamento sem conta a receber ligada fica sem ID. (feito)
 
 ## Fora do escopo
 
-- Alterar a planilha, o script da Base ou o artefato sem autorização.
+- Alterar a planilha, o script da Base ou o artefato.
 - Preencher ID em contas antigas.

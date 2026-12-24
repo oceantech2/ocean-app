@@ -310,6 +310,7 @@ class BonusResponse(BonusBase):
     data_liberacao: Optional[date] = None
     data_pagamento: Optional[date] = None
     nf_cancelada: bool = False
+    id_vaga: Optional[str] = None
     criado_em: datetime
 
     class Config:

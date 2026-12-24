@@ -251,7 +251,7 @@ export default function BonusPage() {
       exportarCSV(bonusFiltrado.map((b) => ({
         Fornecedor: colaboradores.find((c) => c.id === b.colaborador_id)?.nome || String(b.colaborador_id),
         Mês: MESES_NOME[b.mes - 1], Ano: b.ano,
-        'Nº NF': b.numero_nf || '', Cliente: b.cliente || '', Posição: b.posicao || '',
+        'Nº NF': b.numero_nf || '', ID: b.id_vaga || '', Cliente: b.cliente || '', Posição: b.posicao || '',
         Valor: b.valor_bonus,
         Liberado: b.liberado ? 'Sim' : 'Não', Pago: b.pago ? 'Sim' : 'Não',
         'Conta cancelada': b.nf_cancelada ? 'Sim' : 'Não',
@@ -262,7 +262,7 @@ export default function BonusPage() {
       Fornecedor: colaboradores.find((c) => c.id === b.colaborador_id)?.nome || String(b.colaborador_id),
       Mês: MESES_NOME[b.mes - 1], Ano: b.ano,
       Atividade: atividadeBadges(b).join(', '),
-      'Nº NF': b.numero_nf || '', Cliente: b.cliente || '', Posição: b.posicao || '',
+      'Nº NF': b.numero_nf || '', ID: b.id_vaga || '', Cliente: b.cliente || '', Posição: b.posicao || '',
       'Percentual (%)': b.percentual, 'Valor Comissão': b.valor_bonus,
       Liberado: b.liberado ? 'Sim' : 'Não', Pago: b.pago ? 'Sim' : 'Não',
       'Conta cancelada': b.nf_cancelada ? 'Sim' : 'Não',
@@ -271,11 +271,11 @@ export default function BonusPage() {
 
   const selecionadosCount = selecionados.size;
   const colunasComissao: [string, string][] = [
-    ['mes_ano', 'Mês/Ano'], ['atividade', 'Atividade'], ['cliente', 'Cliente / Posição'], ['numero_nf', 'NF Ref.'],
+    ['mes_ano', 'Mês/Ano'], ['atividade', 'Atividade'], ['id_vaga', 'ID'], ['cliente', 'Cliente / Posição'], ['numero_nf', 'NF Ref.'],
     ['percentual', 'Percentual'], ['valor_bonus', 'Valor'], ['liberado', 'Liberado'], ['pago', 'Pago'],
   ];
   const colunasBonus: [string, string][] = [
-    ['mes_ano', 'Mês/Ano'], ['cliente', 'Cliente / Posição'], ['numero_nf', 'NF Ref.'],
+    ['mes_ano', 'Mês/Ano'], ['id_vaga', 'ID'], ['cliente', 'Cliente / Posição'], ['numero_nf', 'NF Ref.'],
     ['valor_bonus', 'Valor'], ['liberado', 'Liberado'], ['pago', 'Pago'],
   ];
   const colunas = eBonus ? colunasBonus : colunasComissao;
@@ -477,6 +477,7 @@ export default function BonusPage() {
                                 </div>
                               </td>
                             )}
+                            <td className="px-3 py-3 text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap">{b.id_vaga || '—'}</td>
                             <td className="px-3 py-3 text-xs text-gray-600 dark:text-gray-400">
                               <div>{b.cliente || '—'}</div>
                               {b.posicao && <div className="text-gray-400">{b.posicao}</div>}

@@ -175,5 +175,7 @@ def serializar_bonus(bonus: Bonus, nf: Optional[NF] = None) -> dict:
         "posicao": bonus.posicao or (nf_ref.posicao if nf_ref else None),
         "numero_nf": bonus.numero_nf or (nf_ref.numero if nf_ref else None),
         "nf_cancelada": bool(nf_ref is not None and nf_ref.status == StatusNF.CANCELADA),
+        # ID da vaga vem da conta a receber: todos os pagamentos da mesma vaga mostram o mesmo
+        "id_vaga": nf_ref.id_vaga if nf_ref else None,
         "criado_em": bonus.criado_em,
     }

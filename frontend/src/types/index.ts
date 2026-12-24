@@ -88,6 +88,7 @@ export interface Bonus {
   posicao?: string;
   numero_nf?: string;
   nf_cancelada?: boolean;
+  id_vaga?: string | null;
 }
 
 export interface ComissaoLinhaForm {
