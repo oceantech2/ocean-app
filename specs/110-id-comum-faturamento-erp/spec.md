@@ -1,7 +1,7 @@
 # Especificação: ID comum entre o artefato da equipe e o ERP
 
 **Status**: Rascunho, aguardando confirmação
-**Data**: 2026-12-21
+**Data**: 2026-12-21, atualizada em 2026-12-24
 
 ## Pedido
 
@@ -12,13 +12,14 @@
 
 ## O que foi verificado
 
-O código indica que o ID da **vaga** já existe:
+O ID da **vaga** já existe:
 
 - O artefato "Painel Ocean Equipe" lê a coluna `ID Vaga` das abas `Vagas` e `Cobranças` da Base de
   Dados. Ele mostra esse ID como primeira coluna do Portfolio e do Faturamento, e não lista vaga sem ID.
 - O servidor do Ocean App lê a mesma coluna (`backend/app/services/base_dados.py`).
 - Vagas publicadas no site usam o mesmo código (ex.: V0045 a V0052).
-- O conteúdo da planilha em si não foi aberto; a conclusão vem do código que a lê.
+- Conferido na planilha em 2026-12-24: a aba `Vagas` tem a coluna `ID Vaga` (de V0001 a V0066).
+- A aba `Cobranças` repete o `ID Vaga` em cada pagamento e não tem coluna de ID próprio.
 
 Com isso, o campo "ID" das Contas a Receber já é conferido contra a aba `Vagas` (commit `ca84573`,
 ainda não publicado).
